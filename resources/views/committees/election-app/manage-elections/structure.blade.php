@@ -1,5 +1,54 @@
 <!-- PANEL A: STRUCTURE (Positions & Candidates) -->
 <div id="panel-structure" class="manage-tab-panel space-y-6">
+    @php
+        $readiness = $election->launch_readiness;
+    @endphp
+
+    <!-- 2-WAY AUTOMATED LAUNCH READINESS CARD -->
+    <div class="rounded-2xl border p-4 sm:p-5 transition-all {{ $readiness['is_ready'] ? 'bg-emerald-500/5 border-emerald-500/20' : ($election->status === 'active' ? 'bg-slate-50 dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80' : 'bg-amber-500/5 border-amber-500/20') }}">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $readiness['is_ready'] ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : ($election->status === 'active' ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400') }}">
+                        <i class="fa-solid {{ $readiness['is_ready'] ? 'fa-circle-check text-emerald-500' : ($election->status === 'active' ? 'fa-signal text-blue-500' : 'fa-triangle-exclamation text-amber-500') }}"></i>
+                        {{ $election->status === 'active' ? 'Live & Accepting Ballots' : ($readiness['is_ready'] ? 'Pre-Flight Ready (Auto-Start Armed)' : 'Setup Incomplete') }}
+                    </span>
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">
+                        2-Way Automated Launch Status
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    @if($election->status === 'active')
+                        Voting booth is currently live. The election will automatically close when the end schedule arrives.
+                    @elseif($readiness['is_ready'])
+                        All pre-flight checks passed! When the scheduled start date arrives ({{ $election->start_date ? $election->start_date->format('M d, Y h:i A') : 'Scheduled' }}), voting will start on time with zero delay.
+                    @else
+                        {{ implode(' • ', $readiness['blocking_reasons']) }}
+                    @endif
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3.5 text-xs font-semibold shrink-0 flex-wrap">
+                <div class="flex items-center gap-1.5 {{ $readiness['has_schedule'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                    <i class="fa-solid {{ $readiness['has_schedule'] ? 'fa-check' : 'fa-xmark' }}"></i>
+                    <span>Schedule</span>
+                </div>
+                <div class="flex items-center gap-1.5 {{ $readiness['has_positions'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                    <i class="fa-solid {{ $readiness['has_positions'] ? 'fa-check' : 'fa-xmark' }}"></i>
+                    <span>Positions ({{ $election->positions()->count() }})</span>
+                </div>
+                <div class="flex items-center gap-1.5 {{ $readiness['has_candidates'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                    <i class="fa-solid {{ $readiness['has_candidates'] ? 'fa-check' : 'fa-xmark' }}"></i>
+                    <span>Candidates ({{ $election->candidates()->count() }})</span>
+                </div>
+                <div class="flex items-center gap-1.5 {{ $readiness['auto_start'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                    <i class="fa-solid {{ $readiness['auto_start'] ? 'fa-check' : 'fa-xmark' }}"></i>
+                    <span>Auto-Start</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="flex items-center justify-between gap-4">
         <h2 class="text-xl font-bold text-slate-900 dark:text-white">Ballot Structure</h2>
         <button onclick="openCreatePositionModal()" class="inline-flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-sm transition">

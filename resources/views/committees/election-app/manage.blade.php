@@ -1279,6 +1279,7 @@
                 title: '{{ addslashes($election->title) }}',
                 description: '{{ addslashes($election->description ?? '') }}',
                 status: '{{ $election->status }}',
+                auto_start: {{ $election->auto_start !== false ? 'true' : 'false' }},
                 start_date: '{{ $election->start_date ? $election->start_date->format('Y-m-d\TH:i') : '' }}',
                 end_date: '{{ $election->end_date ? $election->end_date->format('Y-m-d\TH:i') : '' }}'
             };
@@ -1292,6 +1293,8 @@
             document.getElementById('edit_status').value = election.status;
             document.getElementById('edit_start_date').value = election.start_date;
             document.getElementById('edit_end_date').value = election.end_date;
+            const autoStartEl = document.getElementById('edit_auto_start');
+            if (autoStartEl) autoStartEl.checked = election.auto_start !== false;
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');

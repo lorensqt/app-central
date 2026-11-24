@@ -15,11 +15,13 @@ class Election extends Model
         'slug',
         'description',
         'status', // draft, active, closed
+        'auto_start',
         'start_date',
         'end_date',
     ];
 
     protected $casts = [
+        'auto_start' => 'boolean',
         'start_date' => 'datetime',
         'end_date' => 'datetime',
     ];
@@ -114,9 +116,27 @@ class Election extends Model
 
     /**
      * Determine if voting is currently open and accepting ballots in real-time.
+     * Evaluates schedule boundaries and self-heals state transitions on the fly.
      */
     public function isOpenForVoting(): bool
     {
+        // If marked closed, voting is permanently sealed
+        if ($this->status === 'closed') {
+            return false;
+        }
+
+        // Self-healing auto-close: If active but end_date has elapsed, close immediately
+        if ($this->status === 'active' && $this->end_date && now()->gte($this->end_date)) {
+            $this->update(['status' => 'closed']);
+            return false;
+        }
+
+        // Two-way automated start: If draft and pre-flight checks pass, immediately self-promote to active
+        if ($this->status === 'draft' && $this->canAutoStart()) {
+            $this->update(['status' => 'active']);
+            return true;
+        }
+
         if ($this->status !== 'active') {
             return false;
         }
@@ -166,7 +186,8 @@ class Election extends Model
     }
 
     /**
-     * Determine if a draft election is ready to be automatically started by the scheduler.
+     * Pre-flight Automated Check:
+     * Validates whether a draft election is 100% ready to launch on schedule.
      */
     public function canAutoStart(): bool
     {
@@ -174,15 +195,28 @@ class Election extends Model
             return false;
         }
 
+        // Auto-start must be enabled (defaults to true)
+        if ($this->auto_start === false) {
+            return false;
+        }
+
+        // Start schedule must be defined and reached
         if (!$this->start_date || now()->lt($this->start_date)) {
             return false;
         }
 
+        // End schedule must not have passed
         if ($this->end_date && now()->gte($this->end_date)) {
             return false;
         }
 
+        // Pre-flight: Must have at least 1 ballot position configured
         if (!$this->positions()->exists()) {
+            return false;
+        }
+
+        // Pre-flight: Must have at least 1 nominated candidate configured
+        if (!$this->candidates()->exists()) {
             return false;
         }
 
@@ -192,6 +226,52 @@ class Election extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Get detailed pre-flight launch readiness diagnostic information.
+     */
+    public function getLaunchReadinessAttribute(): array
+    {
+        $hasSchedule = $this->start_date !== null;
+        $hasPositions = $this->positions()->exists();
+        $hasCandidates = $this->candidates()->exists();
+        $autoStart = $this->auto_start !== false;
+        $scheduleArrived = $hasSchedule && now()->gte($this->start_date);
+        $scheduleExpired = $this->end_date && now()->gte($this->end_date);
+        $hasVotes = $this->voters()->whereNotNull('voted_at')->exists();
+
+        $blockingReasons = [];
+        if (!$autoStart) {
+            $blockingReasons[] = 'Auto-start on schedule is disabled (manual launch only).';
+        }
+        if (!$hasSchedule) {
+            $blockingReasons[] = 'No start schedule configured.';
+        }
+        if (!$hasPositions) {
+            $blockingReasons[] = 'No ballot positions configured.';
+        } elseif (!$hasCandidates) {
+            $blockingReasons[] = 'No candidates nominated under configured positions.';
+        }
+        if ($scheduleExpired) {
+            $blockingReasons[] = 'Scheduled end time has already elapsed.';
+        }
+        if ($hasVotes && $this->status === 'draft') {
+            $blockingReasons[] = 'Election was manually paused after votes were cast.';
+        }
+
+        $isReady = $autoStart && $hasSchedule && $hasPositions && $hasCandidates && !$scheduleExpired && (!$hasVotes || $this->status === 'active');
+
+        return [
+            'has_schedule' => $hasSchedule,
+            'has_positions' => $hasPositions,
+            'has_candidates' => $hasCandidates,
+            'auto_start' => $autoStart,
+            'schedule_arrived' => $scheduleArrived,
+            'schedule_expired' => $scheduleExpired,
+            'is_ready' => $isReady,
+            'blocking_reasons' => $blockingReasons,
+        ];
     }
 
     /**
@@ -212,7 +292,15 @@ class Election extends Model
         }
 
         if ($this->status === 'draft') {
-            return 'This election is currently in draft or has been paused by the election committee.';
+            if ($this->start_date && now()->gte($this->start_date)) {
+                if (!$this->positions()->exists() || !$this->candidates()->exists()) {
+                    return 'Ballot setup is in progress. Positions and candidates are being finalized by the election committee.';
+                }
+                if ($this->auto_start === false) {
+                    return 'This election is scheduled for manual launch by the election committee.';
+                }
+            }
+            return 'This election is currently in draft preparation or has been paused by the election committee.';
         }
 
         return 'This election is currently not accepting votes.';

@@ -274,9 +274,9 @@
                         </div>
                     @else
                         <div class="space-y-2 py-2">
-                            <i class="fa-solid fa-pause text-2xl sm:text-3xl text-amber-500"></i>
-                            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Election Currently Paused</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">This election is currently in draft preparation or temporarily paused by the election committee. Please check back later.</p>
+                            <i class="fa-solid fa-clock-rotate-left text-2xl sm:text-3xl text-amber-500"></i>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Ballot Booth Standby</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{{ $election->votingStatusMessage() ?? 'This election is currently in draft preparation or temporarily paused by the election committee.' }}</p>
                         </div>
                     @endif
                 </div>

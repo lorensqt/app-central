@@ -135,6 +135,20 @@
                     <p id="create_schedule_hint" role="status"
                         class="hidden items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium data-[state=ok]:bg-emerald-50 data-[state=ok]:text-emerald-700 data-[state=error]:bg-rose-50 data-[state=error]:text-rose-700 dark:data-[state=ok]:bg-emerald-500/10 dark:data-[state=ok]:text-emerald-400 dark:data-[state=error]:bg-rose-500/10 dark:data-[state=error]:text-rose-400">
                     </p>
+
+                    {{-- 2-Way Automated Schedule Start Setting --}}
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800/80 dark:bg-slate-950/40">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="auto_start" id="create_auto_start" value="1" checked
+                                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900">
+                            <div class="space-y-0.5 text-left">
+                                <span class="text-xs font-bold text-slate-900 dark:text-white">Enable 2-Way Automated Schedule Start</span>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+                                    When the start date arrives, the system validates that positions and candidates exist, then automatically opens voting with zero delay.
+                                </p>
+                            </div>
+                        </label>
+                    </div>
                 </section>
 
                 {{-- ---- 3. Status ---- --}}

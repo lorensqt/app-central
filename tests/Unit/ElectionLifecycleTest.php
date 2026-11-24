@@ -98,11 +98,19 @@ class ElectionLifecycleTest extends TestCase
         // Cannot auto-start without positions
         $this->assertFalse($election->canAutoStart());
 
-        // Add position
-        $election->positions()->create([
+        // Add position without candidate
+        $position = $election->positions()->create([
             'name' => 'President',
             'max_votes' => 1,
             'sort_order' => 1,
+        ]);
+
+        // Still cannot auto-start without candidates
+        $this->assertFalse($election->canAutoStart());
+
+        // Nominate candidate
+        $position->candidates()->create([
+            'name' => 'Jane Doe',
         ]);
 
         $this->assertTrue($election->canAutoStart());

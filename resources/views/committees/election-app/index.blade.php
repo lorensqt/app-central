@@ -251,6 +251,8 @@
         document.getElementById('edit_status').value = election.status;
         document.getElementById('edit_start_date').value = toLocalInput(election.start_date);
         document.getElementById('edit_end_date').value = toLocalInput(election.end_date);
+        const autoStartEl = document.getElementById('edit_auto_start');
+        if (autoStartEl) autoStartEl.checked = election.auto_start !== false && election.auto_start !== 0;
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');

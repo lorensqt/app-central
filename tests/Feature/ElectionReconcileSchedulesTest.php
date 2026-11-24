@@ -50,11 +50,15 @@ class ElectionReconcileSchedulesTest extends TestCase
             'end_date' => now()->addDay(),
         ]);
 
-        // Add required ballot position
-        $election->positions()->create([
+        // Add required ballot position and candidate
+        $pos = $election->positions()->create([
             'name' => 'President',
             'max_votes' => 1,
             'sort_order' => 1,
+        ]);
+
+        $pos->candidates()->create([
+            'name' => 'Candidate Alpha',
         ]);
 
         $this->artisan('elections:reconcile-schedules')

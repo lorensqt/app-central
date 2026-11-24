@@ -61,9 +61,14 @@ class ElectionController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => 'required|in:draft,active,closed',
+            'auto_start' => 'nullable|boolean',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ]);
+
+        if (!isset($validated['auto_start'])) {
+            $validated['auto_start'] = $request->boolean('auto_start', true);
+        }
 
         $election = Election::create($validated);
 
@@ -297,9 +302,14 @@ class ElectionController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => 'required|in:draft,active,closed',
+            'auto_start' => 'nullable|boolean',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ]);
+
+        if ($request->has('auto_start')) {
+            $validated['auto_start'] = $request->boolean('auto_start');
+        }
 
         $election->update($validated);
 
