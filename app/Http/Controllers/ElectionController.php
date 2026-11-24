@@ -655,9 +655,9 @@ class ElectionController extends Controller
      */
     public function voterLogin(Election $election)
     {
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         // If voter has already completed Email OTP verification for this election
@@ -688,9 +688,9 @@ class ElectionController extends Controller
      */
     public function redirectToVoterGoogle(Election $election)
     {
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         session([
@@ -713,9 +713,9 @@ class ElectionController extends Controller
             'email' => 'required|email|max:255',
         ]);
 
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         $email = strtolower(trim($validated['email']));
@@ -766,9 +766,9 @@ class ElectionController extends Controller
      */
     public function showVoterVerifyOtp(Election $election)
     {
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         $pendingElectionId = session('voter_pending_otp_election');
@@ -793,6 +793,11 @@ class ElectionController extends Controller
         $validated = $request->validate([
             'otp' => 'required|string|size:6',
         ]);
+
+        if (!$election->isOpenForVoting()) {
+            return redirect()->route('elections.public_show', $election->slug ?: $election->id)
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
+        }
 
         $pendingElectionId = session('voter_pending_otp_election');
         $email = session('voter_pending_otp_email');
@@ -864,6 +869,11 @@ class ElectionController extends Controller
      */
     public function resendVoterOtp(Request $request, Election $election)
     {
+        if (!$election->isOpenForVoting()) {
+            return redirect()->route('elections.public_show', $election->slug ?: $election->id)
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
+        }
+
         $pendingElectionId = session('voter_pending_otp_election');
         $email = session('voter_pending_otp_email');
 
@@ -924,10 +934,10 @@ class ElectionController extends Controller
                 ->with('error', 'Please verify your identity with an Email OTP to access this election.');
         }
 
-        // Check if election is active
-        if ($election->status !== 'active') {
+        // Check if election is accepting votes
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not accepting votes.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not accepting votes.');
         }
 
         // Verify if email is on the masterlist
@@ -961,9 +971,9 @@ class ElectionController extends Controller
             return redirect()->route('elections.voter.login', $election->slug ?: $election->id);
         }
 
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         $voter = $election->voters()->where('email', strtolower($email))->first();
@@ -1000,9 +1010,9 @@ class ElectionController extends Controller
                 ->with('error', 'Please verify your identity with an Email OTP to access this election.');
         }
 
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return redirect()->route('elections.public_show', $election->slug ?: $election->id)
-                ->with('error', 'This election is currently not active.');
+                ->with('error', $election->votingStatusMessage() ?: 'This election is currently not active.');
         }
 
         // Ensure voter record exists on the masterlist
@@ -1041,10 +1051,10 @@ class ElectionController extends Controller
             ], 401);
         }
 
-        if ($election->status !== 'active') {
+        if (!$election->isOpenForVoting()) {
             return response()->json([
                 'success' => false,
-                'message' => 'This election is currently not accepting votes.'
+                'message' => $election->votingStatusMessage() ?: 'This election is currently not accepting votes.'
             ], 403);
         }
 

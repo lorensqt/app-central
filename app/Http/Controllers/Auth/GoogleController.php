@@ -75,6 +75,12 @@ class GoogleController extends Controller
         // Handle isolated public voter flow
         if ($voterElection) {
             session()->forget(['voter_for_election', 'voter_for_election_slug']);
+
+            if (!$voterElection->isOpenForVoting()) {
+                return redirect()->route('elections.public_show', $voterElection->slug ?: $voterElection->id)
+                    ->with('error', $voterElection->votingStatusMessage() ?: 'This election is currently not active.');
+            }
+
             $normalizedEmail = strtolower($email);
 
             // Verify if the email is on the official election masterlist

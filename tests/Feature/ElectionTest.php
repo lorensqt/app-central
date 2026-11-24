@@ -342,6 +342,9 @@ class ElectionTest extends TestCase
     /**
      * Test non-mlhuillier emails get rejected with 403 on voting views.
      */
+    /**
+     * Test non-masterlist voter is rejected with error.
+     */
     public function test_voter_domain_security_rejection(): void
     {
         $election = Election::create([
@@ -350,8 +353,13 @@ class ElectionTest extends TestCase
         ]);
 
         // Imposter voter session
-        $response = $this->withSession(['voter_email' => 'spammer@gmail.com'])->get("/elections/{$election->id}/setup");
-        $response->assertStatus(403);
+        $response = $this->withSession([
+            'voter_email' => 'spammer@gmail.com',
+            'voter_otp_verified_' . $election->id => true,
+        ])->get("/elections/{$election->id}/setup");
+
+        $response->assertRedirect(route('elections.public_show', $election->slug ?: $election->id));
+        $response->assertSessionHas('masterlist_error');
     }
 
     /**
@@ -364,8 +372,13 @@ class ElectionTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->get("/elections/{$election->id}/setup");
-        $response->assertStatus(403);
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+        ])->get("/elections/{$election->id}/setup");
+
+        $response->assertRedirect(route('elections.public_show', $election->slug ?: $election->id));
+        $response->assertSessionHas('error');
     }
 
     /**
@@ -378,28 +391,27 @@ class ElectionTest extends TestCase
             'status' => 'active',
         ]);
 
+        $election->voters()->create([
+            'email' => 'john@mlhuillier.com',
+            'name' => 'John Castillo',
+        ]);
+
         // 1. Get Setup View
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->get("/elections/{$election->id}/setup");
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+        ])->get("/elections/{$election->id}/setup");
         $response->assertStatus(200);
         $response->assertSee('Voting Policy');
 
-        // 2. Submit Profiling
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->post("/elections/{$election->id}/setup", [
-            'division' => 'OPEC Division',
-            'gender' => 'Male',
-            'age' => 30,
-        ]);
+        // 2. Submit Terms Acceptance
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+        ])->post("/elections/{$election->id}/setup");
 
-        $response->assertRedirect("/elections/{$election->id}/vote");
-
-        $this->assertDatabaseHas('election_voters', [
-            'election_id' => $election->id,
-            'email' => 'john@mlhuillier.com',
-            'division' => 'OPEC Division',
-            'gender' => 'Male',
-            'age' => 30,
-            'voted_at' => null,
-        ]);
+        $response->assertRedirect(route('elections.ballot', $election->slug ?: $election->id));
+        $this->assertTrue(session('voter_accepted_terms_' . $election->id));
     }
 
     /**
@@ -412,9 +424,17 @@ class ElectionTest extends TestCase
             'status' => 'active',
         ]);
 
+        $election->voters()->create([
+            'email' => 'john@mlhuillier.com',
+            'name' => 'John Castillo',
+        ]);
+
         // Access ballot without setup first
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->get("/elections/{$election->id}/vote");
-        $response->assertRedirect("/elections/{$election->id}/setup");
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+        ])->get("/elections/{$election->id}/vote");
+        $response->assertRedirect(route('elections.voter.setup', $election->slug ?: $election->id));
     }
 
     /**
@@ -445,7 +465,11 @@ class ElectionTest extends TestCase
         ]);
 
         // Cast Vote via AJAX
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->postJson("/elections/{$election->id}/vote", [
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+            'voter_accepted_terms_' . $election->id => true,
+        ])->postJson("/elections/{$election->id}/vote", [
             'votes' => [
                 $position->id => [$candidate1->id]
             ]
@@ -497,7 +521,11 @@ class ElectionTest extends TestCase
         ]);
 
         // Attempting to post vote again
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->postJson("/elections/{$election->id}/vote", [
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+            'voter_accepted_terms_' . $election->id => true,
+        ])->postJson("/elections/{$election->id}/vote", [
             'votes' => [
                 $position->id => [$candidate->id]
             ]
@@ -541,7 +569,11 @@ class ElectionTest extends TestCase
         ]);
 
         // Post votes selecting BOTH candidates (limit is 1)
-        $response = $this->withSession(['voter_email' => 'john@mlhuillier.com'])->postJson("/elections/{$election->id}/vote", [
+        $response = $this->withSession([
+            'voter_email' => 'john@mlhuillier.com',
+            'voter_otp_verified_' . $election->id => true,
+            'voter_accepted_terms_' . $election->id => true,
+        ])->postJson("/elections/{$election->id}/vote", [
             'votes' => [
                 $position->id => [$candidate1->id, $candidate2->id]
             ]

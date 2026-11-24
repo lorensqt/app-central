@@ -109,6 +109,131 @@ class Election extends Model
     }
 
     /* ---------------------------------------------------------------------
+     |  Lifecycle & Schedule Helpers
+     | ------------------------------------------------------------------ */
+
+    /**
+     * Determine if voting is currently open and accepting ballots in real-time.
+     */
+    public function isOpenForVoting(): bool
+    {
+        if ($this->status !== 'active') {
+            return false;
+        }
+
+        if ($this->start_date && now()->lt($this->start_date)) {
+            return false;
+        }
+
+        if ($this->end_date && now()->gte($this->end_date)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Check if the election has officially concluded.
+     * Evaluates true if marked closed OR if active but end_date has elapsed.
+     */
+    public function isEnded(): bool
+    {
+        if ($this->status === 'closed') {
+            return true;
+        }
+
+        if ($this->status === 'active' && $this->end_date && now()->gte($this->end_date)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if the election has not started yet (scheduled in the future).
+     */
+    public function isUpcoming(): bool
+    {
+        return $this->start_date !== null && now()->lt($this->start_date);
+    }
+
+    /**
+     * Check if the election is in draft or manually paused by the committee.
+     */
+    public function isPaused(): bool
+    {
+        return $this->status === 'draft' && !$this->isUpcoming();
+    }
+
+    /**
+     * Determine if a draft election is ready to be automatically started by the scheduler.
+     */
+    public function canAutoStart(): bool
+    {
+        if ($this->status !== 'draft') {
+            return false;
+        }
+
+        if (!$this->start_date || now()->lt($this->start_date)) {
+            return false;
+        }
+
+        if ($this->end_date && now()->gte($this->end_date)) {
+            return false;
+        }
+
+        if (!$this->positions()->exists()) {
+            return false;
+        }
+
+        // Guard against resuming an election that was deliberately paused after voting had already started
+        if ($this->voters()->whereNotNull('voted_at')->exists()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Provide a clear, human-readable reason why an election is not accepting votes.
+     */
+    public function votingStatusMessage(): ?string
+    {
+        if ($this->isOpenForVoting()) {
+            return null;
+        }
+
+        if ($this->isEnded()) {
+            return 'Voting has officially concluded for this election.';
+        }
+
+        if ($this->isUpcoming()) {
+            return 'Voting has not started yet. The ballot booth opens on ' . $this->start_date->format('M d, Y h:i A') . '.';
+        }
+
+        if ($this->status === 'draft') {
+            return 'This election is currently in draft or has been paused by the election committee.';
+        }
+
+        return 'This election is currently not accepting votes.';
+    }
+
+    /**
+     * Get the formatted schedule date range string.
+     */
+    public function getFormattedDateRangeAttribute(): string
+    {
+        if (!$this->start_date && !$this->end_date) {
+            return 'No schedule set';
+        }
+
+        $startStr = $this->start_date ? $this->start_date->format('M d, Y, h:i A') : 'Open';
+        $endStr = $this->end_date ? $this->end_date->format('M d, Y, h:i A') : 'Open';
+
+        return "{$startStr} - {$endStr}";
+    }
+
+    /* ---------------------------------------------------------------------
      |  Dashboard query helpers (used by the Elections Dashboard index)
      | ------------------------------------------------------------------ */
 

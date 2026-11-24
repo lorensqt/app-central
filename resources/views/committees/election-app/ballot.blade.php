@@ -19,6 +19,16 @@
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
                 Tap on candidates to select them. The ballot automatically limits your choices based on vacancies for each role.
             </p>
+
+            @if($election->end_date)
+                <div class="pt-1">
+                    <div id="voting-deadline-pill" data-end="{{ $election->end_date->toISOString() }}" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                        <span id="voting-deadline-pulse" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Voting closes in:</span>
+                        <span id="voting-deadline-timer" class="font-mono font-bold text-purple-600 dark:text-purple-400">Calculating...</span>
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -185,6 +195,79 @@
     @foreach($positions as $position)
         selections[{{ $position->id }}] = new Set();
     @endforeach
+
+    // --- REAL-TIME VOTING COUNTDOWN TIMER ---
+    const deadlineContainer = document.getElementById('voting-deadline-pill');
+    if (deadlineContainer) {
+        const endTime = new Date(deadlineContainer.dataset.end).getTime();
+        const timerEl = document.getElementById('voting-deadline-timer');
+        const pulseEl = document.getElementById('voting-deadline-pulse');
+
+        function updateCountdown() {
+            const now = Date.now();
+            const diff = endTime - now;
+
+            if (diff <= 0) {
+                if (timerEl) timerEl.textContent = '00:00:00 (Expired)';
+                if (pulseEl) pulseEl.className = 'w-2 h-2 rounded-full bg-rose-500';
+
+                // Disable submission
+                const castBtn = document.getElementById('cast-vote-btn');
+                if (castBtn) {
+                    castBtn.disabled = true;
+                    castBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+
+                showExpirationNotice();
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            let formatted = '';
+            if (days > 0) {
+                formatted += `${days}d `;
+            }
+            formatted += `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            if (timerEl) timerEl.textContent = formatted;
+
+            // Warning indicators when under 5 minutes remaining
+            if (diff < 5 * 60 * 1000) {
+                if (timerEl) timerEl.className = 'font-mono font-bold text-rose-600 dark:text-rose-400 animate-pulse';
+                if (pulseEl) pulseEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            }
+        }
+
+        updateCountdown();
+        const countdownInterval = setInterval(updateCountdown, 1000);
+
+        function showExpirationNotice() {
+            clearInterval(countdownInterval);
+            if (document.getElementById('voting-expired-modal')) return;
+
+            const modalHtml = `
+                <div id="voting-expired-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-fade-in-up">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+                        <div class="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto text-2xl">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h3 class="text-lg font-black text-slate-900 dark:text-white">Voting Has Concluded</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">The scheduled voting window for this election has closed. No further ballots can be accepted.</p>
+                        </div>
+                        <a href="{{ route('elections.public_show', $election->slug ?: $election->id) }}" class="inline-flex w-full justify-center px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition">
+                            View Election Results
+                        </a>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+    }
 
     function toggleCandidate(positionId, candidateId, maxVotes, cardElement) {
         const set = selections[positionId];

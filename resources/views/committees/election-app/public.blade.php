@@ -94,7 +94,7 @@
                     </div>
                 @endif
 
-                @if($election->status === 'active' && !$hasVoted)
+                @if($election->isOpenForVoting() && !$hasVoted)
                     @if(!empty($isOtpVerified))
                         <a href="{{ route('elections.ballot', $election) }}"
                             class="inline-flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl shadow-md shadow-emerald-500/20 transition">
@@ -162,19 +162,24 @@
         <section class="text-center relative space-y-4 sm:space-y-6 pt-1 sm:pt-4">
             <!-- Badges Bar -->
             <div class="flex items-center justify-center gap-2 flex-wrap">
-                @if($election->status === 'active')
+                @if($election->isOpenForVoting())
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         Live Official Election
                     </span>
-                @elseif($election->status === 'closed')
+                @elseif($election->isEnded())
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/25">
                         <span class="w-2 h-2 rounded-full bg-slate-400"></span>
                         Election Concluded
                     </span>
-                @else
+                @elseif($election->isUpcoming())
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
-                        Scheduled / Upcoming
+                        <i class="fa-regular fa-clock text-xs"></i>
+                        Scheduled / Opens Soon
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+                        Draft / Paused
                     </span>
                 @endif
 
@@ -200,7 +205,7 @@
             <!-- PRIMARY "VOTE NOW" CTA CARD -->
             <div class="max-w-xl mx-auto pt-1 sm:pt-3">
                 <div class="relative rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border-2 border-purple-500/30 dark:border-purple-500/30 p-5 sm:p-8 shadow-xl shadow-purple-500/5 text-center space-y-3.5 sm:space-y-4 pulse-glow">
-                    @if($election->status === 'active')
+                    @if($election->isOpenForVoting())
                         @if($hasVoted)
                             <div class="space-y-2 py-1">
                                 <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-xl sm:text-2xl">
@@ -252,17 +257,26 @@
                                 Email OTP Verified • 100% Secret Ballot • One Member, One Vote • CDA Compliant
                             </p>
                         @endif
-                    @elseif($election->status === 'closed')
+                    @elseif($election->isEnded())
                         <div class="space-y-2 py-2">
                             <i class="fa-solid fa-lock text-2xl sm:text-3xl text-slate-400"></i>
                             <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Voting Has Concluded</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">This election is closed. You can view the final anonymous counts and candidate standings below.</p>
+                            @if($election->end_date)
+                                <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Closed on {{ $election->end_date->format('M d, Y h:i A') }}</p>
+                            @endif
                         </div>
-                    @else
+                    @elseif($election->isUpcoming())
                         <div class="space-y-2 py-2">
                             <i class="fa-solid fa-clock text-2xl sm:text-3xl text-purple-500"></i>
                             <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Voting Opens Soon</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">The ballot booth has not yet opened. Please check back when the election committee starts the voting period.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">The ballot booth has not yet opened. Voting is scheduled to begin on {{ $election->start_date->format('M d, Y \a\t h:i A') }}.</p>
+                        </div>
+                    @else
+                        <div class="space-y-2 py-2">
+                            <i class="fa-solid fa-pause text-2xl sm:text-3xl text-amber-500"></i>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Election Currently Paused</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">This election is currently in draft preparation or temporarily paused by the election committee. Please check back later.</p>
                         </div>
                     @endif
                 </div>
