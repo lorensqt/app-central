@@ -591,7 +591,7 @@ class ElectionTest extends TestCase
     }
 
     // ==========================================
-    // PHASE 4: ANALYTICS & CSV EXPORT TESTS
+    // PHASE 4: ANALYTICS & CSV/PDF EXPORT TESTS
     // ==========================================
 
     /**
@@ -609,5 +609,102 @@ class ElectionTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('Content-type', 'text/csv; charset=utf-8');
         $response->assertHeader('Content-Disposition', 'attachment; filename=election_results_active_corporate_election.csv');
+    }
+
+    /**
+     * Test exporting the revamped official canvass and audit report PDF.
+     */
+    public function test_authorized_user_can_export_revamped_statistics_pdf(): void
+    {
+        $election = Election::create([
+            'title' => 'OPEC National Council Election',
+            'status' => 'active',
+        ]);
+
+        $position = $election->positions()->create([
+            'name' => 'Board of Director',
+            'max_votes' => 1,
+            'sort_order' => 1,
+        ]);
+
+        $cand1 = $position->candidates()->create([
+            'name' => 'Jane Candidate',
+            'party_affiliation' => 'OPEC Vision',
+        ]);
+
+        $cand2 = $position->candidates()->create([
+            'name' => 'Bob Nominee',
+            'party_affiliation' => 'OPEC Action',
+        ]);
+
+        // Voter 1 from VisMin
+        $v1 = $election->voters()->create([
+            'email' => 'v1@mlhuillier.com',
+            'division' => 'CEBU CENTRAL A',
+            'gender' => 'Female',
+            'age' => 28,
+            'voted_at' => now(),
+        ]);
+        ElectionVote::create([
+            'position_id' => $position->id,
+            'candidate_id' => $cand1->id,
+            'voter_id' => $v1->id,
+        ]);
+
+        // Voter 2 from LNCR
+        $v2 = $election->voters()->create([
+            'email' => 'v2@mlhuillier.com',
+            'division' => 'MAKATI SUPPORT',
+            'gender' => 'Male',
+            'age' => 45,
+            'voted_at' => now(),
+        ]);
+        ElectionVote::create([
+            'position_id' => $position->id,
+            'candidate_id' => $cand1->id,
+            'voter_id' => $v2->id,
+        ]);
+
+        // Voter 3 abstain/queued
+        $election->voters()->create([
+            'email' => 'v3@mlhuillier.com',
+            'division' => 'PAMPANGA',
+            'gender' => 'Female',
+            'age' => 33,
+            'voted_at' => null,
+        ]);
+
+        // Test default (elecom) format
+        $responseElecom = $this->actingAs($this->user)->get("/committees/election-app/{$election->id}/export-statistics-pdf?format=elecom");
+        $responseElecom->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', $responseElecom->headers->get('Content-Type'));
+        $this->assertNotEmpty($responseElecom->getContent());
+
+        // Test developer format (unconstrained raw database divisions)
+        $responseDev = $this->actingAs($this->user)->get("/committees/election-app/{$election->id}/export-statistics-pdf?format=developer");
+        $responseDev->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', $responseDev->headers->get('Content-Type'));
+        $this->assertNotEmpty($responseDev->getContent());
+    }
+
+    /**
+     * Test that the manage election statistics tab renders the revamped dual export dropdown.
+     */
+    public function test_manage_page_renders_revamped_statistics_export_button(): void
+    {
+        $election = Election::create([
+            'title' => 'OPEC National Council Election',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->get("/committees/election-app/{$election->id}");
+
+        $response->assertStatus(200);
+        $response->assertSee('Export Report PDF', false);
+        $response->assertSee('Official Elecom Format', false);
+        $response->assertSee('Developer & Data Audit Format', false);
+        $response->assertSee('Audited at:');
+        $response->assertSee(route('committees.election.export_statistics_pdf', ['election' => $election->id, 'format' => 'elecom']));
+        $response->assertSee(route('committees.election.export_statistics_pdf', ['election' => $election->id, 'format' => 'developer']));
     }
 }

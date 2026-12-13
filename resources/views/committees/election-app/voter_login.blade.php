@@ -34,9 +34,13 @@
             @if(session('masterlist_error'))
                 <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-left flex items-start gap-3 text-amber-800 dark:text-amber-200 text-xs animate-fade-in-up">
                     <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base shrink-0 mt-0.5"></i>
-                    <div class="space-y-0.5">
+                    <div class="space-y-1">
                         <strong class="font-bold block">Not on Official Masterlist</strong>
                         <p class="leading-relaxed opacity-95">{{ session('masterlist_error') }}</p>
+                        <button type="button" onclick="openContactSupportModal()" class="inline-flex items-center gap-1.5 font-bold text-purple-700 dark:text-purple-300 underline hover:opacity-80 pt-1 cursor-pointer">
+                            <i class="fa-solid fa-phone-volume text-[10px]"></i>
+                            <span>View Election Committee &amp; Staff Contacts</span>
+                        </button>
                     </div>
                 </div>
             @endif
@@ -128,6 +132,28 @@
                 </a>
             </div>
 
+            <!-- No Email Access / Help Option -->
+            <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800/80 text-left space-y-2">
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-amber-500/10 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-circle-question text-xs"></i>
+                    </div>
+                    <div class="space-y-0.5">
+                        <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                            No access to registered email?
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            If your whitelist email is inaccessible or not receiving verification codes, contact authorized personnel for assistance.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="openContactSupportModal()"
+                    class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-700 text-purple-700 dark:text-purple-300 font-bold text-xs transition duration-150 active:scale-[0.98] shadow-2xs cursor-pointer">
+                    <i class="fa-solid fa-headset text-purple-600 dark:text-purple-400 text-xs"></i>
+                    <span>Contact Election Committee &amp; Staff</span>
+                </button>
+            </div>
+
             <!-- Footer Compliance Note -->
             <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
                 <span class="text-[10px] text-slate-400 dark:text-slate-500 font-semibold flex items-center justify-center gap-1.5">
@@ -148,12 +174,234 @@
     </div>
 </div>
 
+<!-- CONTACT SUPPORT MODAL -->
+<div id="contact-support-modal"
+    class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 ease-out items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
+    role="dialog" aria-modal="true" aria-labelledby="contact-support-modal-title">
+    
+    <div id="contact-support-modal-content"
+        class="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl sm:rounded-[2rem] shadow-2xl p-5 sm:p-7 text-left space-y-5 my-auto transform scale-95 transition-all duration-300 ease-out">
+        
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0">
+                    <i class="fa-solid fa-headset text-lg"></i>
+                </div>
+                <div>
+                    <span class="inline-flex items-center gap-1 text-[10px] font-black text-purple-600 dark:text-purple-400 uppercase tracking-widest">
+                        Voter Assistance Desk
+                    </span>
+                    <h3 id="contact-support-modal-title" class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+                        Email &amp; Masterlist Support
+                    </h3>
+                </div>
+            </div>
+            <button type="button" onclick="closeContactSupportModal()"
+                aria-label="Close modal"
+                class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center justify-center shrink-0 cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Explanatory note -->
+        <div class="rounded-2xl bg-purple-500/10 border border-purple-500/20 p-3.5 text-xs text-purple-900 dark:text-purple-200 flex items-start gap-2.5">
+            <i class="fa-solid fa-circle-info text-purple-600 dark:text-purple-400 text-sm mt-0.5 shrink-0"></i>
+            <p class="leading-relaxed">
+                If you cannot access the email address registered on the voter whitelist, please contact any of the authorized representatives below. Have your <strong>Member ID or Employee ID</strong> ready for identity verification.
+            </p>
+        </div>
+
+        <!-- Contacts Container -->
+        <div class="space-y-4 max-h-[58vh] overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Election Committee Section -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-users-gear text-purple-600 dark:text-purple-400 text-xs"></i>
+                        <span>Election Committee Members (ELECOM)</span>
+                    </h4>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+                        3 Members
+                    </span>
+                </div>
+
+                <div class="space-y-2">
+                    <!-- Member 1 -->
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-purple-300 dark:hover:border-purple-700/60 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                MS
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    Maria Santos
+                                </h5>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                    Election Committee Chairperson
+                                </p>
+                            </div>
+                        </div>
+                        <a href="tel:+639171234567"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-xs font-bold shadow-xs transition shrink-0">
+                            <i class="fa-solid fa-phone text-[10px]"></i>
+                            <span>+63 917 123 4567</span>
+                        </a>
+                    </div>
+
+                    <!-- Member 2 -->
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-purple-300 dark:hover:border-purple-700/60 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                JD
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    Juan Dela Cruz
+                                </h5>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                    Election Committee Vice-Chair
+                                </p>
+                            </div>
+                        </div>
+                        <a href="tel:+639182345678"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-xs transition shrink-0">
+                            <i class="fa-solid fa-phone text-[10px]"></i>
+                            <span>+63 918 234 5678</span>
+                        </a>
+                    </div>
+
+                    <!-- Member 3 -->
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-purple-300 dark:hover:border-purple-700/60 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-fuchsia-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                RR
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    Roberto Reyes
+                                </h5>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                    Election Committee Secretary
+                                </p>
+                            </div>
+                        </div>
+                        <a href="tel:+639203456789"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 active:scale-95 text-white text-xs font-bold shadow-xs transition shrink-0">
+                            <i class="fa-solid fa-phone text-[10px]"></i>
+                            <span>+63 920 345 6789</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SAKO Staff Section -->
+            <div class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-building-user text-emerald-600 dark:text-emerald-400 text-xs"></i>
+                        <span>SAKO Cooperative Staff</span>
+                    </h4>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                        Admin &amp; Tech
+                    </span>
+                </div>
+
+                <div class="space-y-2">
+                    <!-- Staff 1 -->
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-emerald-300 dark:hover:border-emerald-700/60 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                EB
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    Elena Bautista
+                                </h5>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                    SAKO Administrative &amp; Support Staff
+                                </p>
+                            </div>
+                        </div>
+                        <a href="tel:+639224567890"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition shrink-0">
+                            <i class="fa-solid fa-phone text-[10px]"></i>
+                            <span>+63 922 456 7890</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1.5">
+                <i class="fa-solid fa-clock text-[10px]"></i>
+                <span>Assistance available: 8:00 AM – 5:00 PM</span>
+            </span>
+            <button type="button" onclick="closeContactSupportModal()"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
-    document.getElementById('voter-login-form').addEventListener('submit', function() {
+    document.getElementById('voter-login-form')?.addEventListener('submit', function() {
         const btn = document.getElementById('submit-btn');
         if (btn) {
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-xs"></i><span>Sending Code...</span>';
+        }
+    });
+
+    function openContactSupportModal() {
+        const modal = document.getElementById('contact-support-modal');
+        const content = document.getElementById('contact-support-modal-content');
+        if (!modal || !content) return;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+
+        requestAnimationFrame(() => {
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+        });
+    }
+
+    function closeContactSupportModal() {
+        const modal = document.getElementById('contact-support-modal');
+        const content = document.getElementById('contact-support-modal-content');
+        if (!modal || !content) return;
+
+        modal.classList.add('opacity-0');
+        content.classList.remove('scale-100');
+        content.classList.add('scale-95');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    // Close on backdrop click
+    document.getElementById('contact-support-modal')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeContactSupportModal();
+        }
+    });
+
+    // Close on ESC key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('contact-support-modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                closeContactSupportModal();
+            }
         }
     });
 </script>

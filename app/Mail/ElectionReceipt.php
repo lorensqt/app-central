@@ -34,7 +34,7 @@ class ElectionReceipt extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Official Election Voting Receipt: ' . $this->election->title,
+            subject: 'Official Electronic Vote Confirmation Receipt: ' . $this->election->title,
         );
     }
 

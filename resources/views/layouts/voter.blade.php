@@ -90,12 +90,13 @@
     </header>
 
     <!-- Main Content Container -->
-    <main class="flex-grow z-10 w-full px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <main class="flex-grow w-full px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8">
         @yield('content')
     </main>
 
+    @unless(View::hasSection('hide_footer'))
     <!-- Footer -->
-    <footer class="w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md py-5 sm:py-6 z-10 transition-colors">
+    <footer class="w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md py-5 sm:py-6 transition-colors @yield('footer_class', '')">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <div class="flex items-center gap-2.5">
                 <img src="{{ asset('img/sako-logo-nobg.png') }}" alt="SAKO Logo" class="h-6 w-auto object-contain opacity-80" />
@@ -110,6 +111,7 @@
             </div>
         </div>
     </footer>
+    @endunless
 
     <!-- SweetAlert2 Toast & Confirm Helpers -->
     <script>

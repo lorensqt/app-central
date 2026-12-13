@@ -1,9 +1,11 @@
 @extends('layouts.voter')
 
-@section('title', 'Cast Ballot')
+@section('title', 'Cast Ballot - ' . $election->title)
+
+@section('hide_footer', true)
 
 @section('content')
-<div class="space-y-4 sm:space-y-8 max-w-4xl mx-auto pb-28 sm:pb-32 px-0 sm:px-0">
+<div class="space-y-4 sm:space-y-8 max-w-4xl mx-auto px-0 sm:px-0">
     <!-- Header panel (Mobile-First Compact) -->
     <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-8 md:p-10 shadow-sm text-center">
         <div class="absolute -top-24 -left-24 w-72 h-72 bg-purple-400/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -37,7 +39,7 @@
         @csrf
         
         @foreach($positions as $position)
-            <div class="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-slate-200/60 dark:border-slate-800/80 p-3.5 sm:p-7 md:p-8 shadow-sm space-y-3.5 sm:space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-7 md:p-8 shadow-sm space-y-3.5 sm:space-y-6">
                 <!-- Position Title & Max Selections Instruction -->
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/60">
                     <div>
@@ -49,16 +51,21 @@
                         </p>
                     </div>
                     
-                    <span class="inline-flex items-center shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-600 dark:text-purple-400 self-start sm:self-center">
-                        Select up to {{ $position->max_votes }} {{ Str::plural('candidate', $position->max_votes) }}
-                    </span>
+                    <div class="flex items-center gap-2 self-start sm:self-center flex-wrap">
+                        <span class="inline-flex items-center shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                            Max {{ $position->max_votes }} {{ Str::plural('vote', $position->max_votes) }}
+                        </span>
+                        <span id="pos-badge-{{ $position->id }}" data-max="{{ $position->max_votes }}" class="inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                            <span id="pos-count-{{ $position->id }}">0</span>/{{ $position->max_votes }} chosen
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Candidates Selection Grid (2 Columns on Phone with Scaled Touch Targets) -->
                 <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                     @forelse($position->candidates as $candidate)
                         <div onclick="toggleCandidate({{ $position->id }}, {{ $candidate->id }}, {{ $position->max_votes }}, this)"
-                            class="candidate-card-btn relative bg-slate-50/50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 flex flex-col items-center text-center cursor-pointer hover:shadow-sm transition-all duration-200 select-none group border-transparent active:scale-[0.97]"
+                            class="candidate-card-btn relative bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl sm:rounded-2xl p-3 sm:p-5 flex flex-col items-center text-center cursor-pointer hover:border-purple-300 dark:hover:border-purple-700/60 hover:shadow-sm transition-all duration-200 select-none group active:scale-[0.98]"
                             data-position-id="{{ $position->id }}"
                             data-candidate-id="{{ $candidate->id }}"
                             data-avatar="{{ $candidate->avatar_path ?? '' }}"
@@ -139,10 +146,25 @@
                 </div>
             </div>
         @endforeach
+
+        <!-- In-Page Discrete Secret Ballot Protocol & Audit Note -->
+        <div class="pt-8 pb-32 sm:pb-36 text-center space-y-2 border-t border-slate-200/60 dark:border-slate-800/60">
+            <div class="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <img src="{{ asset('img/sako-logo-nobg.png') }}" alt="SAKO Logo" class="h-5 w-auto object-contain opacity-80" />
+                <span>&copy; {{ date('Y') }} SAKO Cooperative &bull; Electronic Secret Ballot</span>
+            </div>
+            <div class="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                <span>Secret Ballot Protocol</span>
+                <span>&bull;</span>
+                <span>One Member, One Vote</span>
+                <span>&bull;</span>
+                <span class="text-purple-600 dark:text-purple-400 font-mono">256-Bit Encrypted</span>
+            </div>
+        </div>
     </form>
 
     <!-- NATIVE-FEEL STICKY BOTTOM SUBMISSION DRAWER -->
-    <div class="fixed bottom-0 inset-x-0 sm:bottom-6 sm:inset-x-6 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-4xl z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-200/80 dark:border-slate-800/80 px-4 py-3 sm:px-6 sm:py-4 shadow-2xl flex items-center justify-between gap-3 rounded-none sm:rounded-2xl transition-all duration-300 safe-bottom">
+    <div class="fixed bottom-0 inset-x-0 sm:bottom-6 sm:inset-x-6 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-4xl z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-200/80 dark:border-slate-800/80 px-4 py-3 sm:px-6 sm:py-4 shadow-2xl flex items-center justify-between gap-3 rounded-none sm:rounded-2xl transition-all duration-300 safe-bottom">
         <div class="text-left min-w-0">
             <div class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-purple-600 animate-pulse shrink-0"></span>
@@ -160,6 +182,81 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
         </button>
+    </div>
+
+    <!-- BESPOKE BALLOT REVIEW & CONFIRMATION MODAL -->
+    <div id="ballot-review-modal"
+        onclick="if (event.target === this) closeBallotReviewModal()"
+        class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 ease-out items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md overflow-y-auto"
+        role="dialog" aria-modal="true" aria-labelledby="ballot-review-modal-title">
+        
+        <div id="ballot-review-modal-content"
+            class="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl sm:rounded-[2rem] shadow-2xl p-5 sm:p-7 text-left space-y-4 my-auto transform scale-95 transition-all duration-300 ease-out">
+            
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0">
+                        <i class="fa-solid fa-file-shield text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1 text-[10px] font-black text-purple-600 dark:text-purple-400 uppercase tracking-widest">
+                            Official Ballot Review
+                        </span>
+                        <h3 id="ballot-review-modal-title" class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight truncate">
+                            Confirm Your Secret Vote
+                        </h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBallotReviewModal()"
+                    aria-label="Close review modal"
+                    class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center justify-center shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Voter / Summary Header Bar -->
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800/60">
+                <div class="flex items-center gap-2 truncate">
+                    <i class="fa-solid fa-user-check text-purple-500 text-xs"></i>
+                    <span class="truncate">Voter: <strong class="text-slate-800 dark:text-slate-200">{{ $voter->display_name }}</strong></span>
+                </div>
+                <span id="review-total-choices-badge" class="shrink-0 font-bold px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 text-[10px]">
+                    0 Choices
+                </span>
+            </div>
+
+            <!-- Dynamic Choices Breakdown List -->
+            <div id="ballot-review-summary-container" class="space-y-3 max-h-[44vh] overflow-y-auto custom-scrollbar pr-1 text-xs">
+                <!-- Dynamically populated via JavaScript -->
+            </div>
+
+            <!-- CDA Legal / Immutability Advisory Notice -->
+            <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-200 text-xs space-y-1">
+                <div class="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300 text-[11px] uppercase tracking-wide">
+                    <i class="fa-solid fa-lock text-xs"></i>
+                    <span>Point of No Return &bull; RA 9520 Compliance</span>
+                </div>
+                <p class="leading-relaxed opacity-95 text-[11px]">
+                    Once confirmed, your electronic ballot is permanently encrypted and recorded into the audit ledger. <strong>Your vote cannot be edited, retrieved, or re-cast.</strong>
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5">
+                <button type="button" onclick="closeBallotReviewModal()"
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-arrow-left text-[10px] mr-1"></i>
+                    <span>Review Choices</span>
+                </button>
+
+                <button type="button" onclick="executeBallotSubmission()" id="confirm-seal-ballot-btn"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-md shadow-purple-500/25 transition cursor-pointer">
+                    <i class="fa-solid fa-lock text-xs"></i>
+                    <span>Confirm &amp; Seal Ballot</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Premium Full-Screen Sealing & Encryption Overlay -->
@@ -190,6 +287,16 @@
     // State of selections: position_id => Set(candidate_ids)
     const selections = {};
     const totalPositions = {{ $positions->count() }};
+
+    const positionsMeta = {
+        @foreach($positions as $position)
+            {{ $position->id }}: {
+                id: {{ $position->id }},
+                name: @json($position->name),
+                maxVotes: {{ $position->max_votes }}
+            },
+        @endforeach
+    };
 
     // Initialize state
     @foreach($positions as $position)
@@ -276,8 +383,8 @@
         if (set.has(candidateId)) {
             // Deselect
             set.delete(candidateId);
-            cardElement.classList.remove('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/15', 'dark:bg-purple-950/10');
-            cardElement.classList.add('border-transparent');
+            cardElement.classList.remove('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/20', 'dark:bg-purple-950/20');
+            cardElement.classList.add('border-slate-200/80', 'dark:border-slate-800/80');
             checkBadge.className = 'check-badge absolute top-2 right-2 sm:top-3.5 sm:right-3.5 inline-flex items-center justify-center w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full bg-slate-200/50 dark:bg-slate-800/60 text-slate-400 group-hover:text-slate-500 transition-colors';
             checkBadge.innerHTML = `<svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>`;
         } else {
@@ -289,8 +396,8 @@
                     const prevCard = document.querySelector(`.candidate-card-btn[data-position-id="${positionId}"][data-candidate-id="${previousId}"]`);
                     if (prevCard) {
                         set.delete(previousId);
-                        prevCard.classList.remove('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/15', 'dark:bg-purple-950/10');
-                        prevCard.classList.add('border-transparent');
+                        prevCard.classList.remove('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/20', 'dark:bg-purple-950/20');
+                        prevCard.classList.add('border-slate-200/80', 'dark:border-slate-800/80');
                         const prevBadge = prevCard.querySelector('.check-badge');
                         prevBadge.className = 'check-badge absolute top-2 right-2 sm:top-3.5 sm:right-3.5 inline-flex items-center justify-center w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full bg-slate-200/50 dark:bg-slate-800/60 text-slate-400 group-hover:text-slate-500 transition-colors';
                         prevBadge.innerHTML = `<svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>`;
@@ -306,8 +413,8 @@
 
             // Select
             set.add(candidateId);
-            cardElement.classList.remove('border-transparent');
-            cardElement.classList.add('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/15', 'dark:bg-purple-950/10');
+            cardElement.classList.remove('border-slate-200/80', 'dark:border-slate-800/80');
+            cardElement.classList.add('ring-4', 'ring-purple-500/20', 'border-purple-600', 'dark:border-purple-500', 'bg-purple-50/20', 'dark:bg-purple-950/20');
             checkBadge.className = 'check-badge absolute top-2 right-2 sm:top-3.5 sm:right-3.5 inline-flex items-center justify-center w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full bg-purple-600 text-white shadow-sm transition-all duration-200';
             checkBadge.innerHTML = `<svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>`;
         }
@@ -318,8 +425,26 @@
     function updateProgress() {
         let completed = 0;
         for (const posId in selections) {
-            if (selections[posId].size > 0) {
+            const size = selections[posId].size;
+            if (size > 0) {
                 completed++;
+            }
+
+            const countEl = document.getElementById(`pos-count-${posId}`);
+            const badgeEl = document.getElementById(`pos-badge-${posId}`);
+            if (countEl) countEl.textContent = size;
+            if (badgeEl) {
+                const max = parseInt(badgeEl.dataset.max || 1);
+                if (size === max) {
+                    badgeEl.className = 'inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-colors';
+                    badgeEl.innerHTML = `<i class="fa-solid fa-check text-[9px]"></i> <span>${size}/${max} chosen</span>`;
+                } else if (size > 0) {
+                    badgeEl.className = 'inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 transition-colors';
+                    badgeEl.innerHTML = `<span>${size}/${max} chosen</span>`;
+                } else {
+                    badgeEl.className = 'inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors';
+                    badgeEl.innerHTML = `<span>${size}/${max} chosen</span>`;
+                }
             }
         }
         document.getElementById('progress-indicator').textContent = completed;
@@ -341,77 +466,209 @@
             return;
         }
 
-        window.showConfirmModal(
-            'Cast Secret Ballot',
-            'Are you sure you want to cast your ballot?',
-            'Once cast, your selections are sealed and cannot be modified or re-submitted. Your vote remains completely secret and anonymous.',
-            () => {
-                const btn = document.getElementById('cast-vote-btn');
-                const overlay = document.getElementById('loading-overlay');
-                const statusEl = document.getElementById('loading-status');
-                
-                // Show high-security full-screen loading overlay
-                overlay.classList.remove('hidden');
-                overlay.classList.add('flex');
-                btn.disabled = true;
-                btn.textContent = 'Submitting...';
+        openBallotReviewModal();
+    }
 
-                // Status message cycler
-                const statusMessages = [
-                    'Encrypting selection keys...',
-                    'Sealing secret audit trail...',
-                    'Verifying registry consensus...',
-                    'Integrating cryptographic signatures...',
-                    'Writing transaction to ledger...'
-                ];
-                let msgIndex = 0;
-                const statusInterval = setInterval(() => {
-                    msgIndex = (msgIndex + 1) % statusMessages.length;
-                    statusEl.textContent = statusMessages[msgIndex];
-                }, 1000);
+    function openBallotReviewModal() {
+        const modal = document.getElementById('ballot-review-modal');
+        const content = document.getElementById('ballot-review-modal-content');
+        const container = document.getElementById('ballot-review-summary-container');
+        const badge = document.getElementById('review-total-choices-badge');
+        if (!modal || !content || !container) return;
 
-                // Format selections payload
-                const votesPayload = {};
-                for (const posId in selections) {
-                    votesPayload[posId] = Array.from(selections[posId]);
-                }
+        let totalSelected = 0;
+        let html = '';
 
-                fetch("{{ route('elections.ballot.submit', $election->id) }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ votes: votesPayload })
-                })
-                .then(response => response.json())
-                .then(res => {
-                    clearInterval(statusInterval);
-                    if (res.success) {
-                        statusEl.textContent = 'Ballot successfully cast!';
-                        setTimeout(() => {
-                            window.location.href = res.redirect;
-                        }, 500);
+        for (const posId in positionsMeta) {
+            const pos = positionsMeta[posId];
+            const set = selections[posId] || new Set();
+            const count = set.size;
+            totalSelected += count;
+
+            let statusBadge = '';
+            if (count === pos.maxVotes) {
+                statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full"><i class="fa-solid fa-check text-[9px]"></i>${count}/${pos.maxVotes} chosen</span>`;
+            } else if (count > 0) {
+                statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 border border-purple-200/60 dark:border-purple-800/60 px-2 py-0.5 rounded-full">${count}/${pos.maxVotes} chosen (${pos.maxVotes - count} vacant)</span>`;
+            } else {
+                statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 px-2 py-0.5 rounded-full"><i class="fa-solid fa-minus text-[8px]"></i>Abstained (0/${pos.maxVotes})</span>`;
+            }
+
+            html += `
+                <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800/60 pb-2">
+                        <h4 class="font-extrabold text-xs text-slate-900 dark:text-white truncate">
+                            ${escapeHtml(pos.name)}
+                        </h4>
+                        ${statusBadge}
+                    </div>
+            `;
+
+            if (count > 0) {
+                html += `<div class="space-y-1.5">`;
+                for (const candId of set) {
+                    const card = document.querySelector(`.candidate-card-btn[data-position-id="${posId}"][data-candidate-id="${candId}"]`);
+                    const candName = card ? card.dataset.name : `Candidate #${candId}`;
+                    const candParty = card ? card.dataset.party : 'Independent';
+                    const candAvatar = card ? card.dataset.avatar : '';
+
+                    let avatarMarkup = '';
+                    if (candAvatar && candAvatar.trim() !== '') {
+                        avatarMarkup = `<img src="${escapeHtml(candAvatar)}" alt="${escapeHtml(candName)}" class="w-7 h-7 rounded-lg object-cover border border-purple-300 dark:border-purple-700 shrink-0">`;
                     } else {
-                        overlay.classList.add('hidden');
-                        overlay.classList.remove('flex');
-                        window.showToast(res.message || 'Submitting ballot failed.', 'error');
-                        btn.disabled = false;
-                        btn.textContent = 'Cast Ballot';
+                        const initials = candName.substring(0, 2).toUpperCase();
+                        avatarMarkup = `<div class="w-7 h-7 rounded-lg bg-purple-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
                     }
-                })
-                .catch(err => {
-                    clearInterval(statusInterval);
-                    overlay.classList.add('hidden');
-                    overlay.classList.remove('flex');
-                    console.error(err);
-                    window.showToast('Server connection failed.', 'error');
+
+                    html += `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800/80 shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${avatarMarkup}
+                                <div class="min-w-0">
+                                    <p class="font-bold text-xs text-slate-800 dark:text-slate-200 truncate leading-tight">${escapeHtml(candName)}</p>
+                                    <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium truncate">${escapeHtml(candParty)}</p>
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md shrink-0">
+                                <i class="fa-solid fa-check text-[9px]"></i>
+                                Selected
+                            </span>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+            } else {
+                html += `
+                    <div class="py-2.5 px-3 rounded-xl bg-slate-100/70 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-[11px] italic text-center">
+                        No candidate selected for this position (Abstain)
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+        }
+
+        container.innerHTML = html;
+        if (badge) {
+            badge.textContent = `${totalSelected} Choice${totalSelected === 1 ? '' : 's'}`;
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+
+        requestAnimationFrame(() => {
+            modal.classList.remove('opacity-0');
+            modal.classList.add('opacity-100');
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+        });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function closeBallotReviewModal() {
+        const modal = document.getElementById('ballot-review-modal');
+        const content = document.getElementById('ballot-review-modal-content');
+        if (!modal || !content) return;
+
+        modal.classList.remove('opacity-100');
+        modal.classList.add('opacity-0');
+        content.classList.remove('scale-100');
+        content.classList.add('scale-95');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    function executeBallotSubmission() {
+        closeBallotReviewModal();
+
+        const btn = document.getElementById('cast-vote-btn');
+        const overlay = document.getElementById('loading-overlay');
+        const statusEl = document.getElementById('loading-status');
+        
+        // Show high-security full-screen loading overlay
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+        }
+
+        // Status message cycler
+        const statusMessages = [
+            'Encrypting selection keys...',
+            'Sealing secret audit trail...',
+            'Verifying registry consensus...',
+            'Integrating cryptographic signatures...',
+            'Writing transaction to ledger...'
+        ];
+        let msgIndex = 0;
+        const statusInterval = setInterval(() => {
+            msgIndex = (msgIndex + 1) % statusMessages.length;
+            statusEl.textContent = statusMessages[msgIndex];
+        }, 1000);
+
+        // Format selections payload
+        const votesPayload = {};
+        for (const posId in selections) {
+            votesPayload[posId] = Array.from(selections[posId]);
+        }
+
+        fetch("{{ route('elections.ballot.submit', $election->id) }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ votes: votesPayload })
+        })
+        .then(response => response.json())
+        .then(res => {
+            clearInterval(statusInterval);
+            if (res.success) {
+                statusEl.textContent = 'Ballot successfully cast!';
+                setTimeout(() => {
+                    window.location.href = res.redirect;
+                }, 500);
+            } else {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                if (window.showToast) {
+                    window.showToast(res.message || 'Submitting ballot failed.', 'error');
+                }
+                if (btn) {
                     btn.disabled = false;
                     btn.textContent = 'Cast Ballot';
-                });
+                }
             }
-        );
+        })
+        .catch(err => {
+            clearInterval(statusInterval);
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+            console.error(err);
+            if (window.showToast) {
+                window.showToast('Server connection failed.', 'error');
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Cast Ballot';
+            }
+        });
     }
 
     // --- BALLOT CANDIDATE PROFILE & POSTER MODAL LOGIC ---
@@ -550,22 +807,34 @@
                 posterImg.src = trimmedBg;
                 posterImg.classList.remove('hidden');
             }
+            if (posterImgLink) {
+                posterImgLink.href = trimmedBg;
+                posterImgLink.classList.remove('hidden');
+                posterImgLink.classList.add('flex');
+            }
             if (posterLink) {
                 posterLink.href = trimmedBg;
                 posterLink.classList.remove('hidden');
             }
-            if (posterImgLink) {
-                posterImgLink.href = trimmedBg;
+            if (posterEmpty) {
+                posterEmpty.classList.add('hidden');
+                posterEmpty.classList.remove('flex');
             }
-            if (posterEmpty) posterEmpty.classList.add('hidden');
             if (bgText) bgText.classList.add('hidden');
         } else if (trimmedBg && !isPosterImageUrl(trimmedBg) && trimmedBg !== 'No background details provided.') {
             if (posterImg) {
                 posterImg.src = '';
                 posterImg.classList.add('hidden');
             }
+            if (posterImgLink) {
+                posterImgLink.classList.add('hidden');
+                posterImgLink.classList.remove('flex');
+            }
             if (posterLink) posterLink.classList.add('hidden');
-            if (posterEmpty) posterEmpty.classList.add('hidden');
+            if (posterEmpty) {
+                posterEmpty.classList.add('hidden');
+                posterEmpty.classList.remove('flex');
+            }
             if (bgText) {
                 bgText.textContent = trimmedBg;
                 bgText.classList.remove('hidden');
@@ -575,8 +844,15 @@
                 posterImg.src = '';
                 posterImg.classList.add('hidden');
             }
+            if (posterImgLink) {
+                posterImgLink.classList.add('hidden');
+                posterImgLink.classList.remove('flex');
+            }
             if (posterLink) posterLink.classList.add('hidden');
-            if (posterEmpty) posterEmpty.classList.remove('hidden');
+            if (posterEmpty) {
+                posterEmpty.classList.remove('hidden');
+                posterEmpty.classList.add('flex');
+            }
             if (bgText) bgText.classList.add('hidden');
         }
 
@@ -620,6 +896,11 @@
 
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
+            const reviewModal = document.getElementById('ballot-review-modal');
+            if (reviewModal && !reviewModal.classList.contains('hidden')) {
+                closeBallotReviewModal();
+                return;
+            }
             const faceLightbox = document.getElementById('ballot-face-lightbox');
             if (faceLightbox && !faceLightbox.classList.contains('hidden')) {
                 closeFaceLightbox();
@@ -757,22 +1038,22 @@
                 </div>
 
                 <!-- Poster Canvas Container -->
-                <div id="ballot-poster-container" class="relative rounded-2xl overflow-hidden bg-slate-900/5 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-center min-h-[260px] md:min-h-[420px] p-2 sm:p-3">
+                <div id="ballot-poster-container" class="relative rounded-2xl overflow-hidden bg-slate-900/5 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 flex flex-col items-center justify-center min-h-[260px] md:min-h-[420px] p-4 text-center">
                     <!-- Poster Image (Clickable for full resolution in new tab) -->
                     <a id="ballot-poster-img-link" href="#" target="_blank" rel="noopener noreferrer"
-                        class="block w-full text-center group cursor-zoom-in"
+                        class="hidden w-full h-full flex items-center justify-center text-center group cursor-zoom-in"
                         title="Click to open full campaign poster in new browser tab">
                         <img id="ballot-candidate-viewer-poster" src="" alt="Candidate Campaign Poster"
-                            class="hidden max-h-[50vh] sm:max-h-[58vh] md:max-h-[62vh] w-auto max-w-full mx-auto object-contain rounded-xl shadow-md transition-transform duration-300 group-hover:scale-[1.01]">
+                            class="max-h-[50vh] sm:max-h-[58vh] md:max-h-[62vh] w-auto max-w-full mx-auto object-contain rounded-xl shadow-md transition-transform duration-300 group-hover:scale-[1.01]">
                     </a>
 
                     <!-- Empty State (No Poster) -->
-                    <div id="ballot-poster-empty" class="hidden flex flex-col items-center justify-center py-10 px-4 text-center">
-                        <div class="w-14 h-14 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3 shadow-xs">
-                            <i class="fa-solid fa-image text-xl"></i>
+                    <div id="ballot-poster-empty" class="w-full flex-1 flex flex-col items-center justify-center py-10 px-4 text-center my-auto mx-auto">
+                        <div class="w-16 h-16 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3 shadow-xs">
+                            <i class="fa-solid fa-image text-2xl"></i>
                         </div>
-                        <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">No Campaign Poster Available</p>
-                        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 max-w-xs">The candidate has not published an official campaign poster yet.</p>
+                        <h5 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-200">No Campaign Poster Available</h5>
+                        <p class="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-xs mx-auto leading-relaxed">The candidate has not published an official campaign poster yet.</p>
                     </div>
 
                     <!-- Fallback Text Bio (if legacy text is present instead of an image URL) -->

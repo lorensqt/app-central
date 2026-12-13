@@ -61,6 +61,7 @@ Route::get('/elections/{election}/setup', [\App\Http\Controllers\ElectionControl
 Route::post('/elections/{election}/setup', [\App\Http\Controllers\ElectionController::class, 'submitVoterSetup'])->middleware('throttle:election-setup')->name('elections.voter.setup.submit');
 Route::get('/elections/{election}/vote', [\App\Http\Controllers\ElectionController::class, 'showBallot'])->name('elections.ballot');
 Route::post('/elections/{election}/vote', [\App\Http\Controllers\ElectionController::class, 'submitBallot'])->middleware('throttle:election-vote')->name('elections.ballot.submit');
+Route::get('/elections/{election}/receipt', [\App\Http\Controllers\ElectionController::class, 'showVoteReceipt'])->name('elections.voter.receipt');
 
 // Authenticated Sessions Group
 Route::middleware(['auth'])->group(function () {
@@ -137,6 +138,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/committees/election-app/{election}/voters', [\App\Http\Controllers\ElectionController::class, 'storeVoter'])->name('committees.election.voters.store');
             Route::post('/committees/election-app/{election}/voters/import', [\App\Http\Controllers\ElectionController::class, 'importVoters'])->name('committees.election.voters.import');
             Route::get('/committees/election-app/{election}/voters/sample-csv', [\App\Http\Controllers\ElectionController::class, 'downloadSampleVotersCsv'])->name('committees.election.voters.sample_csv');
+            Route::delete('/committees/election-app/{election}/voters/bulk-destroy', [\App\Http\Controllers\ElectionController::class, 'bulkDestroyVoters'])->name('committees.election.voters.bulk_destroy');
             Route::get('/committees/election-app/voters/{voter}', [\App\Http\Controllers\ElectionController::class, 'showVoter'])->name('committees.election.voters.show');
             Route::put('/committees/election-app/voters/{voter}', [\App\Http\Controllers\ElectionController::class, 'updateVoter'])->name('committees.election.voters.update');
             Route::delete('/committees/election-app/voters/{voter}', [\App\Http\Controllers\ElectionController::class, 'destroyVoter'])->name('committees.election.voters.destroy');

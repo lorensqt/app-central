@@ -15,9 +15,9 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                 <span>Import Masterlist CSV</span>
             </button>
-            <button type="button" onclick="confirmVoterCSVDownload()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white dark:text-slate-200 font-semibold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span>Export Voters CSV</span>
+            <button type="button" onclick="openExportVoterModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white dark:text-slate-200 font-semibold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition active:scale-95 cursor-pointer">
+                <i class="fa-solid fa-file-csv text-emerald-400 text-sm"></i>
+                <span>Export Registry CSV</span>
             </button>
             <div class="text-xs font-bold px-3.5 py-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
                 Total Voters: <span id="voter-count-display">{{ number_format($voters->total()) }}</span>
@@ -34,13 +34,18 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
             </div>
-            <input type="text" id="voter-filter-search" oninput="onVoterSearchInput()" placeholder="Search voter, email, division..."
-                class="pl-10 pr-9 w-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs rounded-xl border border-slate-200 dark:border-slate-800 focus:border-purple-500 dark:focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 focus:outline-none py-2.5 transition shadow-xs">
-            <button id="voter-search-clear-btn" type="button" onclick="clearVoterSearch()"
-                class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
-                title="Clear search">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
+            <input type="text" id="voter-filter-search" oninput="onVoterSearchInput()" placeholder="Search name, email, ballot ref (e.g. COOP-2026)..."
+                class="pl-10 pr-14 w-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs rounded-xl border border-slate-200 dark:border-slate-800 focus:border-purple-500 dark:focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 focus:outline-none py-2.5 transition shadow-xs">
+            <div class="absolute inset-y-0 right-0 pr-3 flex items-center gap-1.5">
+                <div id="voter-search-spinner" class="hidden text-purple-600 dark:text-purple-400 text-xs animate-spin" title="Searching after typing pause...">
+                    <i class="fa-solid fa-circle-notch"></i>
+                </div>
+                <button id="voter-search-clear-btn" type="button" onclick="clearVoterSearch()"
+                    class="hidden text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1"
+                    title="Clear search">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
         </div>
 
         <!-- Custom Dropdown: Division -->
@@ -187,38 +192,86 @@
         </div>
     </div>
 
+    <!-- Floating / Sticky Bulk Actions Toolbar -->
+    <div id="voters-bulk-bar" class="hidden opacity-0 transform -translate-y-2 transition-all duration-300 p-3 sm:p-4 rounded-2xl bg-purple-50/90 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 shadow-md flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+                <i class="fa-solid fa-check-double text-xs"></i>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                    <span id="voters-selected-count" class="font-extrabold text-purple-600 dark:text-purple-400">0</span> voters selected
+                </p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Apply batch actions to selected masterlist records</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="clearSelectedVoters()"
+                class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                Deselect All
+            </button>
+            <button type="button" onclick="confirmBulkDeleteVoters()"
+                class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition cursor-pointer">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+                <span>Delete Selected (<span id="voters-btn-count">0</span>)</span>
+            </button>
+        </div>
+    </div>
+
     <!-- Table Card (Paginated 100 Per Page) -->
     <div id="voters-table-card" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                        <th class="px-6 py-4.5">Voter / Account</th>
-                        <th class="px-6 py-4.5">Division / Workplace</th>
-                        <th class="px-6 py-4.5">Gender</th>
-                        <th class="px-6 py-4.5">Age</th>
-                        <th class="px-6 py-4.5">Voted Status</th>
-                        <th class="px-6 py-4.5">Submission Time</th>
+                        <th class="pl-6 pr-2 py-4.5 w-10 text-center">
+                            <input type="checkbox" id="voters-select-all" onchange="toggleSelectAllVoters(this)"
+                                class="w-4 h-4 rounded text-purple-600 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-purple-500/30 transition cursor-pointer"
+                                title="Select all voters on this page">
+                        </th>
+                        <th class="px-4 py-4.5">Voter Name</th>
+                        <th class="px-4 py-4.5">Corporate Email</th>
+                        <th class="px-4 py-4.5">Ballot Reference</th>
+                        <th class="px-5 py-4.5">Division / Workplace</th>
+                        <th class="px-5 py-4.5">Gender</th>
+                        <th class="px-5 py-4.5">Age</th>
+                        <th class="px-5 py-4.5">Voted Status</th>
+                        <th class="px-5 py-4.5">Submission Time</th>
                         <th class="px-6 py-4.5 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm text-slate-700 dark:text-slate-300 transition-opacity duration-150" id="voters-table-body">
                     @forelse($voters as $voter)
                         <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition duration-150" id="voter-row-{{ $voter->id }}">
-                            <td class="px-6 py-4.5 font-semibold text-slate-800 dark:text-slate-200">
-                                <div class="flex items-center gap-3">
-                                    <span class="inline-flex items-center justify-center w-8.5 h-8.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 font-bold text-xs uppercase shrink-0">
+                            <td class="pl-6 pr-2 py-4.5 w-10 text-center">
+                                <input type="checkbox" value="{{ $voter->id }}" onchange="onVoterRowCheckboxChange(this)"
+                                    class="voter-row-checkbox w-4 h-4 rounded text-purple-600 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-purple-500/30 transition cursor-pointer">
+                            </td>
+                            <td class="px-4 py-4.5 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 font-bold text-xs uppercase shrink-0">
                                         {{ strtoupper(substr($voter->display_name, 0, 2)) }}
                                     </span>
-                                    <div class="text-left min-w-0">
-                                        <span class="block text-slate-900 dark:text-white font-bold text-xs leading-tight truncate">
-                                            {{ $voter->display_name }}
-                                        </span>
-                                        <span class="block text-[11px] text-slate-400 dark:text-slate-500 font-medium mt-0.5 leading-none truncate">
-                                            {{ $voter->email }}
-                                        </span>
-                                    </div>
+                                    <span class="text-slate-900 dark:text-white font-bold text-xs leading-tight">
+                                        {{ $voter->display_name }}
+                                    </span>
                                 </div>
+                            </td>
+                            <td class="px-4 py-4.5 whitespace-nowrap">
+                                <span class="font-mono text-xs text-slate-600 dark:text-slate-300 font-medium select-all">
+                                    {{ $voter->email }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4.5 whitespace-nowrap">
+                                @if($voter->ballot_reference)
+                                    <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold px-2 py-0.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60" title="Official Ballot Confirmation Reference">
+                                        <i class="fa-solid fa-receipt text-[9px] opacity-70"></i>
+                                        {{ $voter->ballot_reference }}
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 dark:text-slate-600 text-xs font-mono">-</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4.5">
                                 {{ $voter->division ?? '-' }}
@@ -257,13 +310,12 @@
                                     <span class="text-slate-400 dark:text-slate-500">-</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4.5 text-right whitespace-nowrap">
+                            <td class="px-5 py-4 text-right whitespace-nowrap">
                                 <div class="flex items-center justify-end gap-1.5">
                                     <button type="button" onclick="openViewVoterModal({{ $voter->id }})"
-                                        class="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:text-white dark:hover:text-slate-900 hover:bg-purple-600 dark:hover:bg-purple-600 bg-purple-500/5 dark:bg-purple-400/10 border border-purple-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
+                                        class="w-8 h-8 rounded-xl bg-purple-500/10 hover:bg-purple-600 text-purple-600 dark:text-purple-400 hover:text-white dark:hover:text-white border border-purple-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
                                         title="View Voter Details & Ballot Audit">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        <span>View</span>
+                                        <i class="fa-solid fa-eye text-xs"></i>
                                     </button>
 
                                     <button type="button" onclick="openEditVoterModal({{ json_encode([
@@ -276,24 +328,22 @@
                                         'age' => $voter->age ?? '',
                                         'status' => $voter->voted_at ? 'voted' : 'in_queue',
                                     ]) }})"
-                                        class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:text-white dark:hover:text-slate-900 hover:bg-amber-500 dark:hover:bg-amber-500 bg-amber-500/5 dark:bg-amber-400/10 border border-amber-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
+                                        class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white dark:hover:text-white border border-amber-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
                                         title="Edit Voter">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                        <span>Edit</span>
+                                        <i class="fa-solid fa-pen text-xs"></i>
                                     </button>
 
-                                    <button type="button" onclick="deleteVoter({{ $voter->id }}, '{{ addslashes($voter->display_name) }}')"
-                                        class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 dark:hover:bg-rose-600 bg-rose-500/5 dark:bg-rose-400/10 border border-rose-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
-                                        title="Delete Voter">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                        <span>Delete</span>
+                                    <button type="button" onclick="confirmDeleteVoter({{ $voter->id }}, '{{ addslashes($voter->display_name) }}', '{{ addslashes($voter->email) }}', '{{ $voter->voted_at ? 'voted' : 'in_queue' }}')"
+                                        class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white dark:hover:text-white border border-rose-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
+                                        title="Remove Voter">
+                                        <i class="fa-solid fa-trash-can text-xs"></i>
                                     </button>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 italic">
+                            <td colspan="10" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 italic">
                                 No voters have entered or cast votes in this election yet.
                             </td>
                         </tr>

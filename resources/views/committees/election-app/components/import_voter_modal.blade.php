@@ -60,10 +60,11 @@
                             Row 1 must be the exact header row matching:
                         </p>
                         <div class="font-mono text-[11px] bg-slate-100 dark:bg-slate-950 p-2 rounded-lg text-purple-700 dark:text-purple-300 border border-slate-200 dark:border-slate-800 overflow-x-auto">
-                            Voter / Account, Division / Workplace, Gender, Age
+                            Full Name, Corporate Email, Division / Workplace, Gender, Age
                         </div>
                         <ul class="space-y-1 text-[11px] pt-1 text-slate-600 dark:text-slate-400 leading-snug">
-                            <li>• <strong class="text-slate-800 dark:text-slate-200">Voter / Account</strong>: Official email address (e.g. <span class="font-mono">juan.delacruz@mlhuillier.com</span>). <em>Required</em>.</li>
+                            <li>• <strong class="text-slate-800 dark:text-slate-200">Full Name</strong>: Participant's full name (e.g. <span class="font-mono">Juan Dela Cruz</span>). <em>Recommended</em>.</li>
+                            <li>• <strong class="text-slate-800 dark:text-slate-200">Corporate Email</strong>: Official corporate email address (e.g. <span class="font-mono">juan.delacruz@mlhuillier.com</span>). <em>Required</em>.</li>
                             <li>• <strong class="text-slate-800 dark:text-slate-200">Division / Workplace</strong>: Workplace name (e.g. <span class="font-mono">Head Office - ICT</span>). <em>Optional</em>.</li>
                             <li>• <strong class="text-slate-800 dark:text-slate-200">Gender</strong>: <span class="font-mono">Male</span>, <span class="font-mono">Female</span>, <span class="font-mono">LGBTQ+</span>, or <span class="font-mono">Others</span>. <em>Optional</em>.</li>
                             <li>• <strong class="text-slate-800 dark:text-slate-200">Age</strong>: Numbers between 18 and 120. <em>Optional</em>.</li>

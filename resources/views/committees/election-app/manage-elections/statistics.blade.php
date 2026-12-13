@@ -17,18 +17,79 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time workplace participation, regional turnout breakdown, and voter demographic insights.</p>
         </div>
 
-        <div class="flex items-center gap-3 flex-wrap">
-            <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">
-                Audited at: <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ now()->format('M d, Y • h:i A') }}</strong>
-            </span>
-            <a href="{{ route('committees.election.export_statistics_pdf', $election->id) }}" target="_blank"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white dark:text-slate-200 text-xs font-semibold shadow-xs transition active:scale-95"
-                title="Open and print formal audit report PDF in a new tab">
-                <svg class="w-3.5 h-3.5 text-rose-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/>
-                </svg>
-                <span>Export Report PDF</span>
-            </a>
+        <div class="flex items-center gap-3.5 flex-wrap">
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    Audited at: <strong class="text-slate-800 dark:text-slate-200 font-bold">{{ now()->format('M d, Y • h:i A') }}</strong>
+                </span>
+            </div>
+
+            <!-- Dual-Option Export Dropdown -->
+            <div class="relative" id="export-pdf-dropdown-wrapper">
+                <button type="button"
+                    onclick="toggleExportPdfDropdown(event)"
+                    id="export-pdf-main-btn"
+                    class="group relative inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-700 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-bold shadow-md shadow-rose-600/20 hover:shadow-lg hover:shadow-rose-600/30 transition-all duration-200 active:scale-95 border border-rose-500/30"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    title="Export official election reports in your preferred format">
+                    <span class="flex items-center justify-center w-5 h-5 rounded-lg bg-white/20 group-hover:bg-white/25 transition">
+                        <i class="fa-solid fa-file-pdf text-xs text-white"></i>
+                    </span>
+                    <span class="tracking-tight">Export Report PDF</span>
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/20 uppercase tracking-widest text-white/90">2 Formats</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 transition-transform duration-200" id="export-pdf-chevron"></i>
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div id="export-pdf-menu"
+                    class="hidden absolute right-0 mt-2 w-88 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-slate-950/40 p-2 z-50 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+                    <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 mb-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">Select Audit Report Format</div>
+                        <div class="text-xs text-slate-600 dark:text-slate-400">Choose between statutory filing or raw system diagnostics</div>
+                    </div>
+
+                    <!-- Option 1: Official Elecom Format -->
+                    <a href="{{ route('committees.election.export_statistics_pdf', ['election' => $election->id, 'format' => 'elecom']) }}" target="_blank"
+                        onclick="closeExportPdfDropdown()"
+                        class="group flex items-start gap-3 p-3 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50 transition duration-150">
+                        <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-stamp text-sm"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 transition">Official Elecom Format</span>
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-500/10 text-rose-600 dark:text-rose-400 uppercase">COMELEC</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                Official 4-page statutory canvass with 47 OPEC chapters (28 VisMin & 19 LNCR), CDA compliance, and formal certification blocks.
+                            </p>
+                        </div>
+                    </a>
+
+                    <!-- Option 2: Developer Audit Format -->
+                    <a href="{{ route('committees.election.export_statistics_pdf', ['election' => $election->id, 'format' => 'developer']) }}" target="_blank"
+                        onclick="closeExportPdfDropdown()"
+                        class="group flex items-start gap-3 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition duration-150 mt-1">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-code-merge text-sm"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Developer & Data Audit Format</span>
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 uppercase">Raw Data</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                100% dynamic ledger based strictly on raw database divisions, unconstrained workplace metrics, and cryptographic audit diagnostics.
+                            </p>
+                        </div>
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -582,4 +643,38 @@
 
         rows.forEach(row => tbody.appendChild(row));
     }
+
+    function toggleExportPdfDropdown(e) {
+        e.stopPropagation();
+        const menu = document.getElementById('export-pdf-menu');
+        const chevron = document.getElementById('export-pdf-chevron');
+        const btn = document.getElementById('export-pdf-main-btn');
+        if (!menu) return;
+        const isHidden = menu.classList.contains('hidden');
+        if (isHidden) {
+            menu.classList.remove('hidden');
+            chevron?.classList.add('rotate-180');
+            btn?.setAttribute('aria-expanded', 'true');
+        } else {
+            menu.classList.add('hidden');
+            chevron?.classList.remove('rotate-180');
+            btn?.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function closeExportPdfDropdown() {
+        const menu = document.getElementById('export-pdf-menu');
+        const chevron = document.getElementById('export-pdf-chevron');
+        const btn = document.getElementById('export-pdf-main-btn');
+        menu?.classList.add('hidden');
+        chevron?.classList.remove('rotate-180');
+        btn?.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', function(e) {
+        const wrapper = document.getElementById('export-pdf-dropdown-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            closeExportPdfDropdown();
+        }
+    });
 </script>

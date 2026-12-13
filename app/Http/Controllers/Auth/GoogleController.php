@@ -93,8 +93,14 @@ class GoogleController extends Controller
 
             // Check if already voted
             if ($voter->voted_at !== null) {
-                return redirect()->route('elections.public_show', $voterElection->slug ?: $voterElection->id)
-                    ->with('voter_info', 'You have already successfully cast your vote in this election on ' . $voter->voted_at->format('M d, Y h:i A') . '!');
+                session([
+                    'voter_otp_verified_' . $voterElection->id => true,
+                    'voter_email' => $normalizedEmail,
+                    'voter_name' => $googleUser->getName() ?? $voter->display_name,
+                    'voter_verified_at_' . $voterElection->id => now()->toIso8601String(),
+                ]);
+
+                return redirect()->route('elections.voter.receipt', $voterElection->slug ?: $voterElection->id);
             }
 
             // Generate 6-digit Email OTP

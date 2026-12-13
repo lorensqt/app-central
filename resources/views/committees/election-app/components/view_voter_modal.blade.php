@@ -75,6 +75,13 @@
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">Ballot Cast Time</span>
                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-200" id="view-voter-voted-at">-</span>
                     </div>
+                    <div class="col-span-2 p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200/60 dark:border-purple-800/60 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 block mb-0.5">Ballot Reference / Hash ID</span>
+                            <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="view-voter-ballot-reference">-</span>
+                        </div>
+                        <i class="fa-solid fa-receipt text-purple-400 dark:text-purple-600 text-lg"></i>
+                    </div>
                     <div class="col-span-2 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 shadow-2xs flex items-center justify-between">
                         <div>
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5">Submission IP Address</span>

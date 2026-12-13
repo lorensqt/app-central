@@ -2,6 +2,8 @@
 
 @section('title', 'Manage Election')
 
+@section('main_container_class', 'max-w-[1680px]')
+
 @section('content')
     <div class="space-y-8">
         <!-- Back to Dashboard Link -->
@@ -209,9 +211,9 @@
                                     </svg>
                                     Export Results CSV
                                 </button>
-                                <button onclick="confirmVoterCSVDownload(); closeMoreActionsDropdown()"
+                                <button onclick="openExportVoterModal(); closeMoreActionsDropdown()"
                                     class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left font-medium transition">
-                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor"
+                                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -300,6 +302,8 @@
     @include('committees.election-app.components.import_voter_modal')
     @include('committees.election-app.components.edit_voter_modal')
     @include('committees.election-app.components.view_voter_modal')
+    @include('committees.election-app.components.delete_voter_modal')
+    @include('committees.election-app.components.export_voter_modal')
 
 @endsection
 
@@ -383,38 +387,53 @@
                                     const safeName = (voter.name || '').replace(/'/g, "\\'");
                                     const initials = (voter.name || 'V').substring(0, 2).toUpperCase();
 
+                                    const isChecked = selectedVoterIds.has(String(voter.id)) || selectedVoterIds.has(Number(voter.id));
+
                                     return `
                                         <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition duration-150" id="voter-row-${voter.id}">
-                                            <td class="px-6 py-4.5 font-semibold text-slate-800 dark:text-slate-200">
-                                                <div class="flex items-center gap-3">
-                                                    <span class="inline-flex items-center justify-center w-8.5 h-8.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 font-bold text-xs uppercase shrink-0">
+                                            <td class="pl-6 pr-2 py-4.5 w-10 text-center">
+                                                <input type="checkbox" value="${voter.id}" onchange="onVoterRowCheckboxChange(this)"
+                                                    class="voter-row-checkbox w-4 h-4 rounded text-purple-600 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-purple-500/30 transition cursor-pointer"
+                                                    ${isChecked ? 'checked' : ''}>
+                                            </td>
+                                            <td class="px-4 py-4.5 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                                <div class="flex items-center gap-2.5">
+                                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 font-bold text-xs uppercase shrink-0">
                                                         ${initials}
                                                     </span>
-                                                    <div class="text-left min-w-0">
-                                                        <span class="block text-slate-900 dark:text-white font-bold text-xs leading-tight truncate">
-                                                            ${voter.name}
-                                                        </span>
-                                                        <span class="block text-[11px] text-slate-400 dark:text-slate-500 font-medium mt-0.5 leading-none truncate">
-                                                            ${voter.email}
-                                                        </span>
-                                                    </div>
+                                                    <span class="text-slate-900 dark:text-white font-bold text-xs leading-tight">
+                                                        ${voter.name}
+                                                    </span>
                                                 </div>
                                             </td>
-                                            <td class="px-6 py-4.5">
+                                            <td class="px-4 py-4.5 whitespace-nowrap">
+                                                <span class="font-mono text-xs text-slate-600 dark:text-slate-300 font-medium select-all">
+                                                    ${voter.email}
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-4.5 whitespace-nowrap">
+                                                ${voter.ballot_reference ? `
+                                                    <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold px-2 py-0.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60" title="Official Ballot Confirmation Reference">
+                                                        <i class="fa-solid fa-receipt text-[9px] opacity-70"></i>
+                                                        ${voter.ballot_reference}
+                                                    </span>
+                                                ` : '<span class="text-slate-400 dark:text-slate-600 text-xs font-mono">-</span>'}
+                                            </td>
+                                            <td class="px-5 py-4.5">
                                                 ${voter.division}
                                             </td>
-                                            <td class="px-6 py-4.5">
+                                            <td class="px-5 py-4.5">
                                                 ${voter.gender}
                                             </td>
-                                            <td class="px-6 py-4.5">
+                                            <td class="px-5 py-4.5">
                                                 ${voter.age}
                                             </td>
-                                            <td class="px-6 py-4.5">
+                                            <td class="px-5 py-4.5">
                                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">
                                                     ${voter.status}
                                                 </span>
                                             </td>
-                                            <td class="px-6 py-4.5 text-xs text-slate-500 dark:text-slate-400">
+                                            <td class="px-5 py-4.5 text-xs text-slate-500 dark:text-slate-400">
                                                 ${voter.is_voted ? `
                                                     <div class="space-y-0.5">
                                                         <span class="block text-slate-700 dark:text-slate-300 font-medium">${voter.voted_at_formatted}</span>
@@ -427,27 +446,24 @@
                                                     </div>
                                                 ` : '<span class="text-slate-400 dark:text-slate-500">-</span>'}
                                             </td>
-                                            <td class="px-6 py-4.5 text-right whitespace-nowrap">
+                                            <td class="px-5 py-4 text-right whitespace-nowrap">
                                                 <div class="flex items-center justify-end gap-1.5">
                                                     <button type="button" onclick="openViewVoterModal(${voter.id})"
-                                                        class="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:text-white dark:hover:text-slate-900 hover:bg-purple-600 dark:hover:bg-purple-600 bg-purple-500/5 dark:bg-purple-400/10 border border-purple-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
+                                                        class="w-8 h-8 rounded-xl bg-purple-500/10 hover:bg-purple-600 text-purple-600 dark:text-purple-400 hover:text-white dark:hover:text-white border border-purple-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
                                                         title="View Voter Details & Ballot Audit">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                                        <span>View</span>
+                                                        <i class="fa-solid fa-eye text-xs"></i>
                                                     </button>
 
                                                     <button type="button" onclick="openEditVoterModal(${voterJson})"
-                                                        class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:text-white dark:hover:text-slate-900 hover:bg-amber-500 dark:hover:bg-amber-500 bg-amber-500/5 dark:bg-amber-400/10 border border-amber-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
+                                                        class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white dark:hover:text-white border border-amber-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
                                                         title="Edit Voter">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        <span>Edit</span>
+                                                        <i class="fa-solid fa-pen text-xs"></i>
                                                     </button>
 
-                                                    <button type="button" onclick="deleteVoter(${voter.id}, '${safeName}')"
-                                                        class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 dark:hover:bg-rose-600 bg-rose-500/5 dark:bg-rose-400/10 border border-rose-500/20 px-2.5 py-1.5 rounded-xl transition duration-150 active:scale-95 flex items-center gap-1 shadow-2xs"
-                                                        title="Delete Voter">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                        <span>Delete</span>
+                                                    <button type="button" onclick="confirmDeleteVoter(${voter.id}, '${safeName}', '${(voter.email || '').replace(/'/g, "\\'")}', '${voter.is_voted ? 'voted' : 'in_queue'}')"
+                                                        class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white dark:hover:text-white border border-rose-500/20 flex items-center justify-center transition active:scale-90 shadow-2xs cursor-pointer"
+                                                        title="Remove Voter">
+                                                        <i class="fa-solid fa-trash-can text-xs"></i>
                                                     </button>
                                                 </div>
                                             </td>
@@ -455,6 +471,18 @@
                                     `;
                                 }).join('');
                             }
+
+                            if (res.voters.length === 0) {
+                                tbody.innerHTML = `
+                                    <tr>
+                                        <td colspan="10" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 italic">
+                                            No voters matching the selected filter criteria found.
+                                        </td>
+                                    </tr>
+                                `;
+                            }
+
+                            syncSelectAllCheckbox();
 
                             if (res.pagination) {
                                 renderPaginationButtons(res.pagination);
@@ -605,10 +633,14 @@
             fetchFilteredVoters(1);
         }
 
-        // --- SEARCH INPUT HELPERS ---
+        // --- SEARCH INPUT HELPERS (2-SECOND DEBOUNCE) ---
+        let voterSearchDebounceTimer = null;
+
         function onVoterSearchInput() {
             const input = document.getElementById('voter-filter-search');
             const clearBtn = document.getElementById('voter-search-clear-btn');
+            const spinner = document.getElementById('voter-search-spinner');
+
             if (clearBtn && input) {
                 if (input.value.length > 0) {
                     clearBtn.classList.remove('hidden');
@@ -616,18 +648,40 @@
                     clearBtn.classList.add('hidden');
                 }
             }
-            fetchFilteredVoters(1);
+
+            if (spinner) {
+                spinner.classList.remove('hidden');
+            }
+
+            clearTimeout(voterSearchDebounceTimer);
+            voterSearchDebounceTimer = setTimeout(() => {
+                if (spinner) spinner.classList.add('hidden');
+                fetchFilteredVoters(1);
+            }, 2000);
         }
 
         function clearVoterSearch() {
+            clearTimeout(voterSearchDebounceTimer);
             const input = document.getElementById('voter-filter-search');
             const clearBtn = document.getElementById('voter-search-clear-btn');
-            if (input) {
-                input.value = '';
-                if (clearBtn) clearBtn.classList.add('hidden');
-                fetchFilteredVoters(1);
-            }
+            const spinner = document.getElementById('voter-search-spinner');
+            if (input) input.value = '';
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (spinner) spinner.classList.add('hidden');
+            fetchFilteredVoters(1);
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('voter-filter-search')?.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(voterSearchDebounceTimer);
+                    const spinner = document.getElementById('voter-search-spinner');
+                    if (spinner) spinner.classList.add('hidden');
+                    fetchFilteredVoters(1);
+                }
+            });
+        });
 
         // --- BACK TO TOP LOGIC ---
         function scrollVotersToTop() {
@@ -655,6 +709,16 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAllVoterDropdowns();
+                const delModal = document.getElementById('delete-voter-confirm-modal');
+                if (delModal && !delModal.classList.contains('hidden')) {
+                    closeDeleteVoterModal();
+                    return;
+                }
+                const expModal = document.getElementById('export-voter-modal');
+                if (expModal && !expModal.classList.contains('hidden')) {
+                    closeExportVoterModal();
+                    return;
+                }
             }
         });
 
@@ -1809,6 +1873,11 @@
                     document.getElementById('view-voter-created-at').textContent = voter.created_at || 'Registered';
                     document.getElementById('view-voter-voted-at').textContent = voter.voted_at || 'Not yet cast';
 
+                    const refEl = document.getElementById('view-voter-ballot-reference');
+                    if (refEl) {
+                        refEl.textContent = voter.ballot_reference || 'Not yet generated (In Queue)';
+                    }
+
                     const ipEl = document.getElementById('view-voter-ip-address');
                     if (ipEl) {
                         ipEl.textContent = voter.ip_address || 'Not recorded';
@@ -1876,48 +1945,295 @@
             }, 300);
         }
 
-        function deleteVoter(id, name) {
+        let voterPendingDeleteId = null;
+
+        function confirmDeleteVoter(id, name, email = '', status = 'in_queue') {
+            voterPendingDeleteId = id;
+            const modal = document.getElementById('delete-voter-confirm-modal');
+            const content = document.getElementById('delete-voter-modal-content');
+            const nameEl = document.getElementById('delete-voter-modal-name');
+            const emailEl = document.getElementById('delete-voter-modal-email');
+            const badgeEl = document.getElementById('delete-voter-modal-badge');
+            const bannerText = document.getElementById('delete-voter-warning-text');
+            const btn = document.getElementById('delete-voter-modal-submit-btn');
+
+            if (!modal || !content) return;
+
+            if (nameEl) nameEl.textContent = name || `Voter #${id}`;
+            if (emailEl) emailEl.textContent = email || 'No email attached';
+            if (badgeEl) {
+                if (status === 'voted') {
+                    badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+                    badgeEl.textContent = 'Ballot Voted';
+                } else {
+                    badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400';
+                    badgeEl.textContent = 'In Queue';
+                }
+            }
+
+            if (bannerText) {
+                if (status === 'voted') {
+                    bannerText.innerHTML = '<strong>High Impact:</strong> This voter has already cast their ballot. Deleting this record will <strong>permanently purge their cast vote</strong> from the official election results and tally totals.';
+                } else {
+                    bannerText.textContent = 'This will permanently remove this registered voter from the masterlist. They will no longer be eligible to cast a ballot in this election.';
+                }
+            }
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-trash-can text-xs"></i><span>Yes, Delete</span>';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modal.classList.add('opacity-100');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        // Backward compatibility alias
+        const deleteVoter = confirmDeleteVoter;
+
+        function closeDeleteVoterModal() {
+            const modal = document.getElementById('delete-voter-confirm-modal');
+            const content = document.getElementById('delete-voter-modal-content');
+            if (!modal || !content) return;
+
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+                voterPendingDeleteId = null;
+            }, 250);
+        }
+
+        function executeDeleteSingleVoter() {
+            if (!voterPendingDeleteId) return;
+            const id = voterPendingDeleteId;
+            const btn = document.getElementById('delete-voter-modal-submit-btn');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-xs"></i><span>Deleting...</span>';
+            }
+
+            fetch(`/committees/election-app/voters/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(res => {
+                closeDeleteVoterModal();
+                if (res.success) {
+                    window.showToast(res.message || 'Voter removed successfully!', 'success');
+                    const row = document.getElementById(`voter-row-${id}`);
+                    if (row) row.remove();
+                    selectedVoterIds.delete(String(id));
+                    updateBulkToolbar();
+                    fetchFilteredVoters(currentVoterPage);
+                } else {
+                    window.showToast(res.message || 'Failed to remove voter.', 'error');
+                }
+            })
+            .catch(err => {
+                closeDeleteVoterModal();
+                console.error(err);
+                window.showToast('Connection error while deleting voter.', 'error');
+            });
+        }
+
+        // --- VOTERS BULK ACTIONS ENGINE ---
+        const selectedVoterIds = new Set();
+
+        function onVoterRowCheckboxChange(input) {
+            const val = String(input.value);
+            if (input.checked) {
+                selectedVoterIds.add(val);
+            } else {
+                selectedVoterIds.delete(val);
+            }
+            syncSelectAllCheckbox();
+            updateBulkToolbar();
+        }
+
+        function toggleSelectAllVoters(headerCheckbox) {
+            const checkboxes = document.querySelectorAll('.voter-row-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = headerCheckbox.checked;
+                const val = String(cb.value);
+                if (headerCheckbox.checked) {
+                    selectedVoterIds.add(val);
+                } else {
+                    selectedVoterIds.delete(val);
+                }
+            });
+            updateBulkToolbar();
+        }
+
+        function clearSelectedVoters() {
+            selectedVoterIds.clear();
+            const headerCheckbox = document.getElementById('voters-select-all');
+            if (headerCheckbox) {
+                headerCheckbox.checked = false;
+                headerCheckbox.indeterminate = false;
+            }
+            document.querySelectorAll('.voter-row-checkbox').forEach(cb => cb.checked = false);
+            updateBulkToolbar();
+        }
+
+        function syncSelectAllCheckbox() {
+            const headerCheckbox = document.getElementById('voters-select-all');
+            const checkboxes = document.querySelectorAll('.voter-row-checkbox');
+            if (!headerCheckbox) return;
+
+            if (checkboxes.length === 0) {
+                headerCheckbox.checked = false;
+                headerCheckbox.indeterminate = false;
+                return;
+            }
+
+            let checkedCount = 0;
+            checkboxes.forEach(cb => {
+                if (selectedVoterIds.has(String(cb.value))) {
+                    cb.checked = true;
+                    checkedCount++;
+                } else {
+                    cb.checked = false;
+                }
+            });
+
+            headerCheckbox.checked = (checkedCount === checkboxes.length);
+            headerCheckbox.indeterminate = (checkedCount > 0 && checkedCount < checkboxes.length);
+        }
+
+        function updateBulkToolbar() {
+            const bar = document.getElementById('voters-bulk-bar');
+            const countEl = document.getElementById('voters-selected-count');
+            const btnCountEl = document.getElementById('voters-btn-count');
+            if (!bar) return;
+
+            const count = selectedVoterIds.size;
+            if (count > 0) {
+                if (countEl) countEl.textContent = count;
+                if (btnCountEl) btnCountEl.textContent = count;
+                bar.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    bar.classList.remove('opacity-0', '-translate-y-2');
+                    bar.classList.add('opacity-100', 'translate-y-0');
+                });
+            } else {
+                bar.classList.remove('opacity-100', 'translate-y-0');
+                bar.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => {
+                    if (selectedVoterIds.size === 0) {
+                        bar.classList.add('hidden');
+                    }
+                }, 200);
+            }
+        }
+
+        function confirmBulkDeleteVoters() {
+            const count = selectedVoterIds.size;
+            if (count === 0) return;
+
             window.showConfirmModal(
-                'Remove Voter',
-                `Are you sure you want to remove "${name}" from the voter registry?`,
-                'This will permanently delete this voter record. If this voter has already cast votes, their ballots will also be removed from the election results.',
+                'Bulk Delete Voters',
+                `Are you sure you want to permanently delete all ${count} selected voter(s) from this election masterlist?`,
+                'This will permanently delete these voter records. If any of these voters have already cast ballots, their votes will also be purged from the election results.',
                 () => {
-                    fetch(`/committees/election-app/voters/${id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(res => {
-                        if (res.success) {
-                            window.showToast(res.message || 'Voter removed successfully!', 'success');
-                            const row = document.getElementById(`voter-row-${id}`);
-                            if (row) row.remove();
-                            fetchFilteredVoters(currentVoterPage);
-                        } else {
-                            window.showToast(res.message || 'Failed to remove voter.', 'error');
-                        }
-                    })
-                    .catch(err => {
-                        console.error(err);
-                        window.showToast('Connection error.', 'error');
-                    });
+                    executeBulkDeleteVoters();
                 }
             );
         }
 
-        function confirmVoterCSVDownload() {
-            window.showConfirmModal(
-                'Export Voter Registry CSV',
-                'Are you sure you want to download the Voter Registry CSV report?',
-                'This will compile the complete register of voters for this election, including names, emails, workplaces, positions, voting statuses, and ballot submission times, and download a secure spreadsheet file.',
-                () => {
-                    window.location.href = "{{ route('committees.election.export_voters', $election->id) }}";
+        function executeBulkDeleteVoters() {
+            const voterIds = Array.from(selectedVoterIds).map(id => parseInt(id));
+
+            fetch("{{ route('committees.election.voters.bulk_destroy', $election->id) }}", {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ voter_ids: voterIds })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.showToast(data.message || 'Voters deleted successfully!', 'success');
+                    clearSelectedVoters();
+                    fetchFilteredVoters(currentVoterPage);
+                } else {
+                    window.showToast(data.message || 'Failed to delete voters.', 'error');
                 }
-            );
+            })
+            .catch(err => {
+                console.error(err);
+                window.showToast('Server connection error.', 'error');
+            });
+        }
+
+        // --- EXPORT VOTER REGISTRY CSV MODAL ---
+        function openExportVoterModal() {
+            const modal = document.getElementById('export-voter-modal');
+            const content = document.getElementById('export-voter-modal-content');
+            if (!modal || !content) return;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modal.classList.add('opacity-100');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        // Backward compatibility alias
+        const confirmVoterCSVDownload = openExportVoterModal;
+
+        function closeExportVoterModal() {
+            const modal = document.getElementById('export-voter-modal');
+            const content = document.getElementById('export-voter-modal-content');
+            if (!modal || !content) return;
+
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }, 250);
+        }
+
+        function triggerVoterExportDownload() {
+            setTimeout(() => {
+                closeExportVoterModal();
+                if (window.showToast) {
+                    window.showToast('Voter registry CSV report downloaded successfully!', 'success');
+                }
+            }, 600);
         }
 
         // --- MORE ACTIONS DROPDOWN TOGGLERS ---

@@ -109,10 +109,11 @@
                         </a>
                     @endif
                 @elseif($hasVoted)
-                    <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        <i class="fa-solid fa-circle-check text-xs"></i>
-                        <span class="hidden xs:inline">Ballot</span> <span>Cast</span>
-                    </span>
+                    <a href="{{ route('elections.voter.receipt', $election) }}"
+                        class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition cursor-pointer">
+                        <i class="fa-solid fa-receipt text-xs"></i>
+                        <span>View Receipt</span>
+                    </a>
                 @endif
             </div>
         </div>
@@ -207,14 +208,21 @@
                 <div class="relative rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border-2 border-purple-500/30 dark:border-purple-500/30 p-5 sm:p-8 shadow-xl shadow-purple-500/5 text-center space-y-3.5 sm:space-y-4 pulse-glow">
                     @if($election->isOpenForVoting())
                         @if($hasVoted)
-                            <div class="space-y-2 py-1">
+                            <div class="space-y-3 py-1">
                                 <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-xl sm:text-2xl">
                                     <i class="fa-solid fa-check"></i>
                                 </div>
-                                <h3 class="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white">Your Ballot Has Been Cast</h3>
+                                <h3 class="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white">Your Ballot Has Been Recorded</h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
-                                    Thank you for exercising your right to vote. Your selections are securely sealed and encrypted in the audit database.
+                                    Thank you for exercising your right to vote. Your official electronic vote confirmation receipt is ready to view or download.
                                 </p>
+                                <div class="pt-2">
+                                    <a href="{{ route('elections.voter.receipt', $election) }}"
+                                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-purple-500/20 transition cursor-pointer">
+                                        <i class="fa-solid fa-receipt text-xs"></i>
+                                        <span>View Vote Confirmation Receipt</span>
+                                    </a>
+                                </div>
                             </div>
                         @else
                             <div class="space-y-1.5 sm:space-y-2">
